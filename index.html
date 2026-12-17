@@ -405,10 +405,13 @@ async function pullAdmin(){
   localStorage.qsync='1'}
  else for(const k of Object.keys(cache))if(!have.has(k)){await tx('readwrite',o=>o.delete(k));delete cache[k]}
  const ver=jget('qver');
- for(const x of list)if(!cache[x.k]||ver[x.k]!==x.updated_at){
-  $('#le').textContent='Loading documents…';
-  const r=await sb('/rest/v1/files?select=data&k=eq.'+encodeURIComponent(x.k));
-  if(r[0]){await tx('readwrite',o=>o.put(r[0].data,x.k));cache[x.k]=r[0].data;ver[x.k]=x.updated_at}}
+ const need=list.filter(x=>!cache[x.k]||ver[x.k]!==x.updated_at);
+ let ix=0,done=0;
+ const worker=async()=>{while(ix<need.length){const x=need[ix++];
+  try{const r=await sb('/rest/v1/files?select=data&k=eq.'+encodeURIComponent(x.k));
+  if(r[0]){await tx('readwrite',o=>o.put(r[0].data,x.k));cache[x.k]=r[0].data;ver[x.k]=x.updated_at}}catch(e){}
+  done++;if(window.onDocProgress)window.onDocProgress(done,need.length)}};
+ await Promise.all(Array.from({length:Math.min(6,need.length)},worker));
  jset('qver',ver)}
 async function pullEmp(no,pw){
  const f=await sb('/rest/v1/rpc/employee_files',{method:'POST',body:JSON.stringify({p_no:no,p_pw:pw})});
@@ -465,9 +468,10 @@ else if(/^\d+$/.test(u)){const r=await sb('/rest/v1/rpc/employee_login',{method:
 else return bad('Admin: use your email. Employees: use your Emp No.');
 const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.data);if(!ns.length&&isA()){loadN();if(N.length)saveN()}
 }catch(e){SBT=null;USER=null;return bad(/too many/i.test(e.message)?'⏳ Too many attempts. Try again in 15 minutes.':(/fetch|network/i.test(e.message)?'No internet connection':null))}
-$('#le').textContent='Loading documents…';
-try{if(isA())await pullAdmin();else await pullEmp(Number(USER.no),p)}catch(e){toast('⚠️ Documents could not sync: '+e.message)}
-$('#le').textContent='';start(1)}
+$('#le').textContent='';start(1);
+// documents sync in the background so the app opens straight away
+let last=0;window.onDocProgress=(d,t)=>{if(d===t||d-last>=10){last=d;try{render()}catch(e){}}};
+(isA()?pullAdmin():pullEmp(Number(USER.no),p)).then(()=>{window.onDocProgress=null;try{render()}catch(e){}}).catch(e=>toast('⚠️ Documents could not sync: '+e.message))}
 function nav(){const n=alerts().filter(x=>x.d<=30).length,I=ROLE==='admin'?[['dash','🏠 All Services'],['staff','👥 Employees'],['notices','📢 Notices'],['alerts','🔔 Notifications'+(n?`<span class="nb2">${n}</span>`:'')],['settings','⚙️ Settings'],['about','ℹ️ About'],['lo','🚪 Logout']]:[['edash','🏠 My Home'],['notices','📢 Notices'],['me','👤 My Profile'],['settings','⚙️ Password & Photo'],['about','ℹ️ About'],['lo','🚪 Logout']];
 $('#nvs').innerHTML=I.map(([v,l])=>{const[ic,...r]=l.split(' ');return`<div class="nv" data-v="${v}"><span class="ni">${ic}</span><span class="nt">${r.join(' ')}</span></div>`}).join('')}
 function start(fresh){ROLE=USER.role;document.body.className='in '+(ROLE==='emp'?'emp':'');nav();V=ROLE==='admin'?'dash':'edash';if(ROLE==='emp')$('#md').dataset.e=USER.no;render();
