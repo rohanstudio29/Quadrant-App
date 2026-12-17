@@ -387,7 +387,34 @@ const ini=n=>n.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('');
 const db=new Promise(r=>{const q=indexedDB.open('qcs-staff',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result)});
 const tx=async(m,f)=>{const d=await db;return new Promise(r=>{const o=d.transaction('f',m).objectStore('f'),q=f(o);q.onsuccess=()=>r(q.result)})};
 const gA=async()=>{const k=await tx('readonly',o=>o.getAllKeys()),v=await tx('readonly',o=>o.getAll());cache={};k.forEach((x,i)=>cache[x]=v[i]);for(const x of Object.keys(cache))if(x.endsWith(':eidf')){const n=x.replace(':eidf',':eid');if(!cache[n])await put(n,cache[x]);await del(x)}};
-const put=async(k,v)=>{await tx('readwrite',o=>o.put(v,k));cache[k]=v},del=async k=>{await tx('readwrite',o=>o.delete(k));delete cache[k]};
+const put=async(k,v)=>{await tx('readwrite',o=>o.put(v,k));cache[k]=v;await cloud(k,1)},del=async k=>{await tx('readwrite',o=>o.delete(k));delete cache[k];await cloud(k,0)};
+// cloud sync: admin's files are copied to Supabase so employees see them on their own phones
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},jset=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const mark=(name,k,v)=>{const o=jget(name);if(v===null)delete o[k];else o[k]=v;jset(name,o)};
+async function send(k,on){
+ if(on){const at=new Date().toISOString();await sb('/rest/v1/files?on_conflict=k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({k,data:cache[k],updated_at:at})})}
+ else await sb('/rest/v1/files?k=eq.'+encodeURIComponent(k),{method:'DELETE'});
+ mark('qpend',k,null)}
+async function cloud(k,on){if(!isA())return;mark('qpend',k,on);try{await send(k,on)}catch(e){toast('⚠️ File not sent to cloud: '+e.message)}}
+async function pullAdmin(){
+ for(const[k,on]of Object.entries(jget('qpend')))if(!on||cache[k])await send(k,on);
+ const list=[];for(let i=0;;i+=1000){const r=await sb('/rest/v1/files?select=k,updated_at&order=k&limit=1000&offset='+i);list.push(...r);if(r.length<1000)break}
+ const have=new Set(list.map(x=>x.k));
+ if(!localStorage.qsync){ // first time on this device: upload what is already saved here
+  for(const k of Object.keys(cache))if(!have.has(k)){$('#le').textContent='Uploading documents… '+k;await send(k,1)}
+  localStorage.qsync='1'}
+ else for(const k of Object.keys(cache))if(!have.has(k)){await tx('readwrite',o=>o.delete(k));delete cache[k]}
+ const ver=jget('qver');
+ for(const x of list)if(!cache[x.k]||ver[x.k]!==x.updated_at){
+  $('#le').textContent='Loading documents…';
+  const r=await sb('/rest/v1/files?select=data&k=eq.'+encodeURIComponent(x.k));
+  if(r[0]){await tx('readwrite',o=>o.put(r[0].data,x.k));cache[x.k]=r[0].data;ver[x.k]=x.updated_at}}
+ jset('qver',ver)}
+async function pullEmp(no,pw){
+ const f=await sb('/rest/v1/rpc/employee_files',{method:'POST',body:JSON.stringify({p_no:no,p_pw:pw})});
+ if(!f)return;
+ for(const k of Object.keys(cache))if(k.startsWith(no+':')&&k!==no+':photo')delete cache[k];
+ Object.assign(cache,f)}
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
 async function shrink(f){if(isPdf(f))return new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result.replace(/^data:[^;,]*/,'data:application/pdf'));x.readAsDataURL(f)});
 const b=await createImageBitmap(f),s=Math.min(1,1500/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
@@ -438,6 +465,8 @@ else if(/^\d+$/.test(u)){const r=await sb('/rest/v1/rpc/employee_login',{method:
 else return bad('Admin: use your email. Employees: use your Emp No.');
 const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.data);if(!ns.length&&isA()){loadN();if(N.length)saveN()}
 }catch(e){SBT=null;USER=null;return bad(/too many/i.test(e.message)?'⏳ Too many attempts. Try again in 15 minutes.':(/fetch|network/i.test(e.message)?'No internet connection':null))}
+$('#le').textContent='Loading documents…';
+try{if(isA())await pullAdmin();else await pullEmp(Number(USER.no),p)}catch(e){toast('⚠️ Documents could not sync: '+e.message)}
 $('#le').textContent='';start(1)}
 function nav(){const n=alerts().filter(x=>x.d<=30).length,I=ROLE==='admin'?[['dash','🏠 All Services'],['staff','👥 Employees'],['notices','📢 Notices'],['alerts','🔔 Notifications'+(n?`<span class="nb2">${n}</span>`:'')],['settings','⚙️ Settings'],['about','ℹ️ About'],['lo','🚪 Logout']]:[['edash','🏠 My Home'],['notices','📢 Notices'],['me','👤 My Profile'],['settings','⚙️ Password & Photo'],['about','ℹ️ About'],['lo','🚪 Logout']];
 $('#nvs').innerHTML=I.map(([v,l])=>{const[ic,...r]=l.split(' ');return`<div class="nv" data-v="${v}"><span class="ni">${ic}</span><span class="nt">${r.join(' ')}</span></div>`}).join('')}
@@ -1302,20 +1331,20 @@ window.qcsStrip=function(k){var i=document.querySelector('#md [data-pick="'+k+'"
  var th=lb.querySelector('i'),c=lb.querySelector('small'),last=all[all.length-1],img=last&&last.indexOf('data:image')===0;
  lb.classList.toggle('has',!!all.length);th.style.backgroundImage=img?'url('+last+')':'';th.textContent=img?'':last?'📄':SL.find(function(s){return s[0]===k})[2];if(c)c.textContent=all.length+' / 5'};
 var _ed=employeeEditor;
-employeeEditor=function(no){_ed(no);document.querySelectorAll('#md [data-pick]').forEach(function(i){window.qcsStrip(i.dataset.pick)})};
+employeeEditor=function(no){_ed(no);document.querySelectorAll('#md [data-pick]').forEach(function(i){if(window.qcsStrip)window.qcsStrip(i.dataset.pick)})};
 /* profile cards: delete button */
 var _p=prof;
-prof=function(no){_p(no);if(ROLE!=='admin')return;document.querySelectorAll('#md .dk.h').forEach(function(d){var k=d.querySelector('[data-v2]').dataset.v2;d.insertAdjacentHTML('beforeend','<button type="button" class="bt d dl5" data-dk="'+k+'">🗑 Delete</button>')})};
+prof=function(no){_p(no);if(ROLE!=='admin')return;document.querySelectorAll('#md .dk.h').forEach(function(d){var v2=d.querySelector('[data-v2]');if(!v2)return;var k=v2.dataset.v2;if(!d.querySelector('.dl5'))d.insertAdjacentHTML('beforeend','<button type="button" class="bt d dl5" data-dk="'+k+'">🗑 Delete</button>')})};
 document.addEventListener('click',async function(ev){var t=ev.target.closest&&ev.target.closest('[data-x],[data-dk]');if(!t||ROLE!=='admin')return;ev.preventDefault();ev.stopImmediatePropagation();
  if(t.dataset.x){var p=t.dataset.x.split('|'),k=p[0],n=+p[1],no=$('#empNo').value,len=oldNo()?files(no,k).length:0;
-  if(!await sure('Delete this file?'))return;if(n<len)await removeFile(no,k,n);else window.qcsPicked()[k].splice(n-len,1);window.qcsStrip(k);return}
- var k2=t.dataset.dk,id=$('#md').dataset.e;if(files(id,k2).length>1){view(k2);return}
+  if(!await sure('Delete this file?'))return;if(n<len)await removeFile(no,k,n);else if(window.qcsPicked)window.qcsPicked()[k].splice(n-len,1);if(window.qcsStrip)window.qcsStrip(k);return}
+ var k2=t.dataset.dk,id=$('#md').dataset.e;if(!id||!k2)return;if(files(id,k2).length>1){view(k2);return}
  if(await sure('Delete this file?')){await removeFile(id,k2,0);prof(id)}},true);
 })();
 </script><style id="v8">@media(max-width:760px){.nv[data-v="lcard"]{display:none}}.ver{display:block;text-align:center;font-size:11px;color:var(--m);margin-top:8px}</style><script>
 (function(){
-var _n=nav;nav=function(){_n();if(ROLE!=='admin')return;var h=document.querySelector('#nvs [data-v="dash"]');if(h)h.insertAdjacentHTML('afterend','<div class="nv" data-v="lcard"><span class="ni">💳</span><span class="nt">Labour Card</span></div>')};
+var _n=nav;nav=function(){_n();if(ROLE!=='admin'||document.querySelector('#nvs [data-v="lcard"]'))return;var h=document.querySelector('#nvs [data-v="dash"]');if(h)h.insertAdjacentHTML('afterend','<div class="nv" data-v="lcard"><span class="ni">💳</span><span class="nt">Labour Card</span></div>')};
 var _r=render0;render0=function(){_r();if(ROLE!=='admin')return;if(V==='lcard')document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='lcard')});
- if(V==='dash')$('#mn').insertAdjacentHTML('beforeend','<small class="ver">Version 8</small>')};
+ if(V==='dash'&&!$('#mn .ver'))$('#mn').insertAdjacentHTML('beforeend','<small class="ver">Version 8</small>')};
 })();
 </script>
