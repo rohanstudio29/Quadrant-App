@@ -374,7 +374,10 @@ const sb=async(path,o={})=>{const h={apikey:SBK,'Content-Type':'application/json
 const isA=()=>!!(USER&&USER.role==='admin'&&SBT);
 function saveStaffRecords(){if(!isA())return;sb('/rest/v1/employees?on_conflict=emp_no',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(D.map(e=>({emp_no:Number(e.no),data:e})))}).catch(e=>toast('⚠️ Save failed: '+e.message))}
 
-const DOCS=[['Visa / EID','vexp'],['Labour Card','lcE'],['Passport','ppexp'],['ILOE','iloeE'],['OHC Card','ohc'],['Medical Ins.','mE']];
+const DOCS=[['Visa / EID','vexp'],['Labour Card','lcE'],['Passport','ppexp'],['ILOE','iloeE'],['OHC Card','ohc'],['Medical Ins.','mE'],['Group Life','lifeE'],['Workmen Comp','wcE'],['Driving Licence','lic'],['Food Safety','fs'],['PIC Training','pic'],['First Aid','fa'],['Fire Safety','fire']];
+/* notify only when this many days (or fewer) are left. Expired documents are always shown. */
+const TH={ppexp:300,vexp:30,lcE:15,lic:30,ohc:15,fs:30,pic:30,fa:30,fire:30,iloeE:15,mE:30,lifeE:30,wcE:30};
+const due=(k,d)=>d!==null&&d!==undefined&&d<=(TH[k]!==undefined?TH[k]:60);
 const SL=[['photo','Employee Photo','👤'],['eid','Emirates ID (Scan Copy)','🪪'],['lcd','Labour Card Copy','💳'],['visa','Visa Copy','🛂'],['pp','Passport Copy','📘'],['ohc','OHC Medical Report','🩺'],['mdoc','Group Medical Card','🏥'],['ldoc','Group Life Policy','❤️'],['wdoc','Workmen Comp Cover','🦺'],['idoc','ILOE Certificate','📋'],['fsdoc','Food Safety Certificate','🍽️'],['pdoc','PIC Certificate','🎓'],['frdoc','Fire Safety Certificate','🔥'],['fadoc','First Aid Certificate','⛑️'],['licdoc','Driving Licence','🚗'],['ctr','Labour Contract','📝'],['oth','Other Document','📎']];
 let V='dash',Q='',cache={};
 const iso=s=>/^\d{4}-\d\d-\d\d$/.test(s||''),fd=s=>iso(s)?new Date(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):(s||'—');
@@ -430,7 +433,7 @@ const SEC=[
 ['pass','Passport','📘','#5f3dc4',[['Passport no.','pp'],['Location','ppl'],['Expiry','ppexp',1]],'ppexp'],
 ['med','Group Medical','🏥','#e03131',[['Status','med'],['End date','mE',1]],'mE'],
 ['life','Group Life','❤️','#c2255c',[['Status','life'],['End date','lifeE',1]],'lifeE'],
-['wc','Workmen Comp','🦺','#e8590c',[['Cover','wc']],''],
+['wc','Workmen Comp','🦺','#e8590c',[['Cover','wc'],['Expiry','wcE',1]],'wcE'],
 ['iloe','ILOE Insurance','📋','#1971c2',[['Certificate no.','iloe'],['Expiry','iloeE',1]],'iloeE'],
 ['ohc','OHC Medical','🩺','#0c8599',[['Category','ohcCat'],['OHC expiry','ohc',1]],'ohc'],
 ['fs','Food Safety','🍽️','#2f9e44',[['Expiry','fs',1]],'fs'],
@@ -443,9 +446,9 @@ const SEC=[
 ['vault','Document Vault','🗄️','#0b7285'],['notices','Notice Board','📢','#e08a00'],['alerts','Expiry Alerts & Reminders','⏰','#d6362f'],['settings','Settings','⚙️','#495057'],['about','About','ℹ️','#12713a']];
 let SF='all';
 const tint=c=>c+'22';
-function cnt(s){if(s[0]==='staff')return[D.length,1];if(s[0]==='alerts')return[alerts().filter(x=>x.d<=60).length];if(!s[5])return[0];return[D.filter(e=>{const d=days(e[s[5]]);return d!==null&&d<=60}).length]}
+function cnt(s){if(s[0]==='staff')return[D.length,1];if(s[0]==='alerts')return[alerts().filter(x=>due(x.k,x.d)).length];if(!s[5])return[0];return[D.filter(e=>due(s[5],days(e[s[5]]))).length]}
 function dash(){const A=alerts(),n=(k,f)=>A.filter(x=>x.k===k&&f(x.d)).length;
-return`<div class="hero"><div class="tp"><img src="${LOGO}"><div><h1>Quadrant Catering Services LLC</h1><p>Staff Management · ${TODAY.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></div><input id="hq" placeholder="Search employee by name, Emp No, Emirates ID…"><div class="chs"><span><b>${D.length}</b> staff</span><span><b>${n('vexp',d=>d<0)}</b> visa expired</span><span><b>${n('vexp',d=>d>=0&&d<=60)}</b> visa due ≤60d</span><span><b>${Object.keys(cache).length}</b> files uploaded</span></div></div>
+return`<div class="hero"><div class="tp"><img src="${LOGO}"><div><h1>Quadrant Catering Services LLC</h1><p>Staff Management · ${TODAY.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></div><input id="hq" placeholder="Search employee by name, Emp No, Emirates ID…"><div class="chs"><span><b>${D.length}</b> staff</span><span><b>${n('vexp',d=>d<0)}</b> visa expired</span><span><b>${n('vexp',d=>d>=0&&d<=TH.vexp)}</b> visa due ≤30d</span><span><b>${Object.keys(cache).length}</b> files uploaded</span></div></div>
 <div class="st2">All Services</div><div class="tg">${SEC.map(s=>{const c=cnt(s)[0],g=cnt(s)[1];return`<div class="tl" data-s="${s[0]}"><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><b>${s[1]}</b>${c?`<span class="nb ${g?'g':''}">${c}</span>`:''}</div>`}).join('')}</div>`}
 function sec(id){const s=SEC.find(x=>x[0]===id),cols=s[4],sk=s[5],q=Q.toLowerCase();
 let L=D.filter(e=>(!sk||e[sk]||id==='lcard')&&(!q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q)));
@@ -474,20 +477,20 @@ $('#le').textContent='';start(1);
 // documents sync in the background so the app opens straight away
 let last=0;window.onDocProgress=(d,t)=>{if(d===t||d-last>=10){last=d;try{render()}catch(e){}}};
 (isA()?pullAdmin():pullEmp(Number(USER.no),p)).then(()=>{window.onDocProgress=null;try{render()}catch(e){}}).catch(e=>toast('⚠️ Documents could not sync: '+e.message))}
-function nav(){const n=alerts().filter(x=>x.d<=30).length,I=ROLE==='admin'?[['dash','🏠 All Services'],['staff','👥 Employees'],['notices','📢 Notices'],['alerts','🔔 Notifications'+(n?`<span class="nb2">${n}</span>`:'')],['settings','⚙️ Settings'],['about','ℹ️ About'],['lo','🚪 Logout']]:[['edash','🏠 My Home'],['notices','📢 Notices'],['me','👤 My Profile'],['settings','⚙️ Password & Photo'],['about','ℹ️ About'],['lo','🚪 Logout']];
+function nav(){const n=alerts().filter(x=>due(x.k,x.d)).length,I=ROLE==='admin'?[['dash','🏠 All Services'],['staff','👥 Employees'],['notices','📢 Notices'],['alerts','🔔 Notifications'+(n?`<span class="nb2">${n}</span>`:'')],['settings','⚙️ Settings'],['about','ℹ️ About'],['lo','🚪 Logout']]:[['edash','🏠 My Home'],['notices','📢 Notices'],['me','👤 My Profile'],['settings','⚙️ Password & Photo'],['about','ℹ️ About'],['lo','🚪 Logout']];
 $('#nvs').innerHTML=I.map(([v,l])=>{const[ic,...r]=l.split(' ');return`<div class="nv" data-v="${v}"><span class="ni">${ic}</span><span class="nt">${r.join(' ')}</span></div>`}).join('')}
 function start(fresh){ROLE=USER.role;document.body.className='in '+(ROLE==='emp'?'emp':'');nav();V=ROLE==='admin'?'dash':'edash';if(ROLE==='emp')$('#md').dataset.e=USER.no;render();
-if(ROLE==='admin'&&fresh){const n=alerts().filter(x=>x.d<=30).length;if(n){toast(`<b>${n}</b> documents are expired or expiring within 30 days`);ping();if(window.Notification&&Notification.permission==='granted')new Notification('Quadrant Staff Manager',{body:n+' documents need attention',icon:LOGO})}}
+if(ROLE==='admin'&&fresh){const n=alerts().filter(x=>due(x.k,x.d)).length;if(n){toast(`<b>${n}</b> documents are expired or due soon`);ping();if(window.Notification&&Notification.permission==='granted')new Notification('Quadrant Staff Manager',{body:n+' documents need attention',icon:LOGO})}}
 if(ROLE==='emp'){NEWSET=new Set(unreadN().map(n=>n.id));if(fresh&&NEWSET.size)setTimeout(showPopup,700)}
-if(ROLE==='emp'&&fresh){const mine=alerts().filter(x=>x.e.no===USER.no&&x.d<=60);if(mine.length){toast('Your '+mine[0].n+' '+(mine[0].d<0?'has expired':'expires in '+mine[0].d+' days'));ping()}}}
+if(ROLE==='emp'&&fresh){const mine=alerts().filter(x=>x.e.no===USER.no&&due(x.k,x.d));if(mine.length){toast('Your '+mine[0].n+' '+(mine[0].d<0?'has expired':'expires in '+mine[0].d+' days'));ping()}}}
 function aboutV(){return`<div class="sh"><button class="bk2" data-s="${ROLE==='admin'?'dash':'edash'}">←</button><h1>About</h1></div><div class="pn ab"><img src="${LOGO}"><h2>Quadrant Catering Services LLC</h2><div class="sub">Since 2012 · United Arab Emirates</div><div class="chs"><span>Staff Management System</span><span>Version 1.0.0</span></div><p>One place for every employee's Emirates ID, visa, passport, insurance, OHC medical and training records, with automatic expiry tracking and reminders.</p><div class="chs"><span>🔐 Admin & Employee login</span><span>🗂️ Document vault</span><span>⏰ Expiry alerts</span><span>💬 WhatsApp / SMS reminders</span><span>🔔 Notification sound</span><span>💾 Backup & restore</span></div><p>Employees can see only their own profile and documents. Admin can manage everything. Photos and documents are kept on this device — use Backup regularly.</p><div class="devc"><small>Developed by</small><b>Rohan Thapa</b></div></div>`}
 
 const EIDS=['visa','lcard','pass','med','life','wc','iloe','ohc','fs','pic','fire','fa','lic'],DOCMAP={visa:['eid','visa'],lcard:['lcd'],pass:['pp'],ohc:['ohc'],med:['mdoc'],life:['ldoc'],wc:['wdoc'],iloe:['idoc'],fs:['fsdoc'],pic:['pdoc'],fire:['frdoc'],fa:['fadoc'],lic:['licdoc']};
-function edash(){const e=D.find(x=>x.no===USER.no),A=alerts().filter(x=>x.e.no===e.no&&x.d<=60),up=SL.filter(s=>cache[e.no+':'+s[0]]).length;
+function edash(){const e=D.find(x=>x.no===USER.no),A=alerts().filter(x=>x.e.no===e.no&&due(x.k,x.d)),up=SL.filter(s=>cache[e.no+':'+s[0]]).length;
 const T=[['notices','Notice Board','📢','#e08a00'],['me','My Documents & Profile','🗂️','#12713a'],...SEC.filter(s=>EIDS.includes(s[0])),['settings','Password & Photo','⚙️','#495057'],['about','About','ℹ️','#12713a']];
 return`<div class="hero"><div class="tp"><div class="av" style="width:86px;height:86px;font-size:28px;border:3px solid #fff;cursor:pointer" data-u="photo" title="Tap to change your photo" ${avt(e)}</div><div><h1>Welcome, <span class="nm">${tc(e.name.split(' ')[0])}</span> 👋</h1><p>#${e.no} · ${e.prof||''} · ${e.nat||''}</p><p style="font-size:12px">Tap your photo to change it</p></div></div><div class="chs"><span><b>${up}</b> documents available</span><span><b>${A.length}</b> need attention</span><span>Status: <b>${e.st||'—'}</b></span></div></div>
 ${A.length?`<div class="pn" style="margin-bottom:16px;border-left:5px solid var(--r)"><b>⚠ Needs your attention</b>${A.map(x=>`<div style="margin-top:8px">${x.n}: ${bd(x.v)} · ${fd(x.v)}</div>`).join('')}<div style="margin-top:8px;font-size:12px;color:var(--m)">Please contact the HR office.</div></div>`:''}
-${homeNotices()}<div class="st2">My Services</div><div class="tg">${T.map(s=>{let b='';if(s[0]==='notices'&&unreadN().length)b=`<span class="nb">${unreadN().length}</span>`;else if(s[0]==='me'&&up)b=`<span class="nb g">${up}</span>`;else if(s[5]){const d=days(e[s[5]]);if(d!==null&&d<=60)b='<span class="nb">!</span>'}return`<div class="tl" data-s="${s[0]}"><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><b>${s[1]}</b>${b}</div>`}).join('')}</div>`}
+${homeNotices()}<div class="st2">My Services</div><div class="tg">${T.map(s=>{let b='';if(s[0]==='notices'&&unreadN().length)b=`<span class="nb">${unreadN().length}</span>`;else if(s[0]==='me'&&up)b=`<span class="nb g">${up}</span>`;else if(s[5]){const d=days(e[s[5]]);if(due(s[5],d))b='<span class="nb">!</span>'}return`<div class="tl" data-s="${s[0]}"><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><b>${s[1]}</b>${b}</div>`}).join('')}</div>`}
 function hasRec(id,e){const s=SEC.find(x=>x[0]===id);if(!s)return true;if((DOCMAP[id]||[]).some(k=>cache[e.no+':'+k]))return true;const sk=s[5];if(sk)return String(e[sk]||'').trim()!=='';return(s[4]||[]).some(c=>String(e[c[1]]||'').trim()!=='')}
 function noRec(s){return`<div class="pn nr"><svg class="nri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="11" cy="14" r="2.6"/><path d="m13 16 2.2 2.2"/></svg><h3>No record found</h3><p>There is no <b>${s[1]}</b> record on file for you yet &mdash; no date and no document copy have been added. Please contact the HR office and they will update it.</p><div class="nra"><button class="bt o" data-go="edash">&larr; Back to my services</button><button class="bt" data-qa="Why does it say No record found?">Ask the assistant</button></div></div>`}
 function esec(id){const s=SEC.find(x=>x[0]===id),e=D.find(x=>x.no===USER.no),sk=s[5],dm=DOCMAP[id]||[];
@@ -506,9 +509,9 @@ function tbl(r){const adm=ROLE==='admin';return r.length?`<table><tr><th>Emp</th
 function avt(e){const p=cache[e.no+':photo'];return p?`style="background-image:url(${p})"> `:`>${ini(e.name)}`}
 function staff(){const q=Q.toLowerCase(),L=D.filter(e=>!q||[e.name,e.no,e.eid,e.mob,e.prof,e.nat].join(' ').toLowerCase().includes(q));
 return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Employees</h1></div><div class="sub">${L.length} of ${D.length} · tap a card to open profile, documents & photos</div><div class="tb"><input class="s" id="q" placeholder="Search name, emp no, Emirates ID, mobile…" value="${Q}"><button class="bt" id="addEmployee">＋ Add Employee</button></div><div class="gr">${L.map(e=>`<div class="cd" data-e="${e.no}"><div class="av" ${avt(e)}</div><div><b>${e.name}</b><small>#${e.no} · ${e.prof||''}</small>${bd(e.vexp)}</div></div>`).join('')}</div>`}
-let AF={k:'',r:'60'};
-function alertsV(){let A=alerts();if(AF.k)A=A.filter(x=>x.k===AF.k);A=A.filter(x=>AF.r==='exp'?x.d<0:AF.r==='all'?true:x.d<=+AF.r);CSV=[['Emp','Name','Document','Expiry','Status'],...A.map(x=>[x.e.no,x.e.name,x.n,x.v,stt(x.v)[1]])];
-return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Expiry Alerts</h1></div><div class="sub">Visa, labour card, passport, ILOE, OHC and medical insurance</div><div class="tb"><select id="ak"><option value="">All documents</option>${DOCS.map(([n,k])=>`<option value="${k}" ${AF.k===k?'selected':''}>${n}</option>`).join('')}</select><select id="ar">${[['exp','Expired only'],['30','≤ 30 days'],['60','≤ 60 days'],['90','≤ 90 days'],['all','Everything']].map(([v,t])=>`<option value="${v}" ${AF.r===v?'selected':''}>${t}</option>`).join('')}</select><button class="bt o" id="csv">⬇ Export CSV</button></div><div class="pn">${tbl(A)}</div>`}
+let AF={k:'',r:'due'};
+function alertsV(){let A=alerts();if(AF.k)A=A.filter(x=>x.k===AF.k);A=A.filter(x=>AF.r==='exp'?x.d<0:AF.r==='all'?true:AF.r==='due'?due(x.k,x.d):x.d<=+AF.r);CSV=[['Emp','Name','Document','Expiry','Status'],...A.map(x=>[x.e.no,x.e.name,x.n,x.v,stt(x.v)[1]])];
+return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Expiry Alerts</h1></div><div class="sub">Visa, labour card, passport, ILOE, OHC and medical insurance</div><div class="tb"><select id="ak"><option value="">All documents</option>${DOCS.map(([n,k])=>`<option value="${k}" ${AF.k===k?'selected':''}>${n}</option>`).join('')}</select><select id="ar">${[['due','Notification period (per document)'],['exp','Expired only'],['30','≤ 30 days'],['60','≤ 60 days'],['90','≤ 90 days'],['all','Everything']].map(([v,t])=>`<option value="${v}" ${AF.r===v?'selected':''}>${t}</option>`).join('')}</select><button class="bt o" id="csv">⬇ Export CSV</button></div><div class="pn">${tbl(A)}</div>`}
 function render0(){document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('on',n.dataset.v===V||(ROLE==='emp'&&n.dataset.v==='edash'&&EIDS.includes(V))||(ROLE==='admin'&&n.dataset.v==='dash'&&!['dash','staff','alerts','notices','settings','about'].includes(V))));if(ROLE==='emp'){if(!['edash','me','about','settings','notices',...EIDS].includes(V))V='edash';if(V==='me'){prof(USER.no);return}$('#mn').innerHTML=V==='edash'?edash():V==='notices'?(()=>{const h=noticesEmp();markRead();return h})():V==='about'?aboutV():V==='settings'?setV():esec(V);return}$('#mn').innerHTML=V==='notices'?noticesAdmin():V==='vault'?vaultV():V==='about'?aboutV():V==='settings'?setV():V==='dash'?dash():V==='staff'?staff():V==='alerts'?alertsV():sec(V);const q=$('#q');if(q){q.focus();q.setSelectionRange(Q.length,Q.length)}}
 
 // Admin employee editor: all profile fields and document expiry dates.
@@ -520,7 +523,7 @@ const EMP_FIELDS=[
  ['lcNo','Labour card number','text'],['lcE','Labour card expiry','date'],
  ['pp','Passport number','text'],['ppexp','Passport expiry','date'],['ppl','Passport location','text'],
  ['lic','Driving licence expiry','date'],['med','Group medical status','text'],['mE','Group medical end date','date'],
- ['life','Group life status','text'],['lifeE','Group life end date','date'],['wc','Workmen compensation','text'],
+ ['life','Group life status','text'],['lifeE','Group life end date','date'],['wc','Workmen compensation','text'],['wcE','Workmen comp expiry','date'],
  ['iloe','ILOE certificate number','text'],['iloeE','ILOE expiry','date'],['ohcCat','OHC category','text'],
  ['ohc','OHC card expiry','date'],['fs','Food safety expiry','date'],['pic','PIC expiry','date'],
  ['fire','Fire safety expiry','date'],['fa','First aid expiry','date'],['rem','Remarks','text']
@@ -558,7 +561,7 @@ function prof(no){const e=D.find(x=>x.no==no),w=e.wa?`<a href="https://wa.me/${e
 $('#md').innerHTML=`<div class="bx"><div class="hd"><div class="av" id="ph" title="Click to change photo" data-u="photo" ${avt(e)}</div><div><h2>${e.name}</h2><p>#${e.no} · ${e.prof||''} · ${e.nat||''}</p><p>Status: <b>${e.st||'—'}</b> · Passport: ${e.ppl||'—'}</p>${ROLE==='admin'&&e.mob?`<p style="margin-top:10px"><a class="wb" target="_blank" href="https://wa.me/${(e.wa||e.mob).replace(/\D/g,'')}">💬 WhatsApp</a><a class="wb s" href="tel:${e.mob.replace(/\s/g,'')}">📞 Call</a></p>`:''}</div>${ROLE==='admin'?`<button class="bt" id="editEmployee" style="margin-left:auto">✏️ Edit Employee & Dates</button>`:''}<button class="x" id="cl">✕</button></div><div class="bd2">
 <div class="sc">Documents (tap to view · upload images or PDF)</div><div class="dc">${SL.slice(1).map(([k,l,i])=>{const v=cache[no+':'+k];return`<div class="dk ${v?'h':(ROLE==='admin'?'':'nr-d')}"><div class="th" data-v2="${k}" ${v&&v.startsWith('data:image')?`style="background-image:url(${v})"`:''}>${v?(v.startsWith('data:image')?'':'<div style="text-align:center">📄<div style="font-size:11px;font-weight:700;color:var(--m)">PDF</div></div>'):i}</div><b>${l}</b>${v?`<button class="bt" data-v2="${k}">View</button>${ROLE==='admin'?`<button class="bt o" data-u="${k}">Replace</button>`:''}`:(ROLE==='admin'?`<button class="bt" data-u="${k}">⬆ Upload</button>`:'<span class="nrt">No record found</span>')}</div>`}).join('')}</div>
 <div class="sc">Visa & Identity</div><div class="fl">${F('Emirates ID',e.eid)}${F('Visa / EID expiry',e.vexp,1)}${F('Labour card no.',e.lcNo)}${F('Labour card expiry',e.lcE,1)}${F('Passport no.',e.pp)}${F('Passport expiry',e.ppexp,1)}${F('Licence expiry',e.lic,1)}</div>
-<div class="sc">Insurance & Health</div><div class="fl">${F('OHC card expiry',e.ohc,1)}${F('OHC category',e.ohcCat)}${F('Group medical',e.mE,1)}${F('Group life',e.lifeE,1)}${F('Workmen comp',e.wc)}${F('ILOE cert no.',e.iloe)}${F('ILOE expiry',e.iloeE,1)}</div>
+<div class="sc">Insurance & Health</div><div class="fl">${F('OHC card expiry',e.ohc,1)}${F('OHC category',e.ohcCat)}${F('Group medical',e.mE,1)}${F('Group life',e.lifeE,1)}${F('Workmen comp',e.wc)}${F('Workmen comp expiry',e.wcE,1)}${F('ILOE cert no.',e.iloe)}${F('ILOE expiry',e.iloeE,1)}</div>
 <div class="sc">Training</div><div class="fl">${F('Food safety',e.fs,1)}${F('PIC',e.pic,1)}${F('Fire safety',e.fire,1)}${F('First aid',e.fa,1)}</div>
 <div class="sc">Personal & Contact</div><div class="fl">${F('Date of birth',e.dob)}${F('Marital status',e.mar)}${F('Joining date',e.join)}${F('Mobile',e.mob)}<div class="f"><small>WhatsApp</small><b>${w}</b></div>${F('Locker',e.lock)}${F('Remarks',e.rem)}</div></div></div>`;$('#md').dataset.e=no;if(ROLE==='admin')$('#md').classList.add('on');else{$('#mn').innerHTML='<div class="bx" style="margin:auto">'+$('#md').querySelector('.bx').innerHTML+'</div>';$('#md').innerHTML=''}}
 function blobUrl(v){const b=atob(v.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'application/pdf'}))}
@@ -998,7 +1001,7 @@ var SECKEYS={ // keyword → section id (employee + admin), order matters
 function secFor(t){for(var k in SECKEYS)if(SECKEYS[k].test(t))return k;return null}
 
 function mineAll(e){ // every dated item of this employee
- var o=[];SEC.forEach(function(s){if(EIDS.indexOf(s[0])<0||!s[5])return;var v=e[s[5]],d=days(v);o.push({id:s[0],t:s[1],v:v,d:d,rec:hasRec(s[0],e)})});return o}
+ var o=[];SEC.forEach(function(s){if(EIDS.indexOf(s[0])<0||!s[5])return;var v=e[s[5]],d=days(v);o.push({id:s[0],k:s[5],t:s[1],v:v,d:d,rec:hasRec(s[0],e)})});return o}
 
 function docAnsEmp(id,e){
  var s=SEC.find(function(x){return x[0]===id}),dm=DOCMAP[id]||[],rec=hasRec(id,e);
@@ -1087,11 +1090,11 @@ function brainEmp(t,raw){
   return{h:P('Here is your profile:')+UL([LI('Name',esc(tc(e.name))),LI('Emp No.',esc(e.no)),LI('Position',val(e.prof)),LI('Nationality',val(e.nat?tc(e.nat):'')),LI('Status',val(e.st)),LI('Joined',val(e.join?fd(e.join):''))])+go('me','Open full profile')};
  // overview of everything that needs attention / expiry
  if(/attention|expir|expire|due|renew|urgent|pending|problem|soon|baki|sakin|sakne|sakiyo|कहिले|कति दिन/.test(t)){
-  var A=mineAll(e),ex=A.filter(function(x){return x.d!==null&&x.d<0}),so=A.filter(function(x){return x.d!==null&&x.d>=0&&x.d<=60}),nr=A.filter(function(x){return!x.rec}),ok=A.filter(function(x){return x.d!==null&&x.d>60});
+  var A=mineAll(e),ex=A.filter(function(x){return x.d!==null&&x.d<0}),so=A.filter(function(x){return x.d!==null&&x.d>=0&&due(x.k,x.d)}),nr=A.filter(function(x){return!x.rec}),ok=A.filter(function(x){return x.d!==null&&x.d>=0&&!due(x.k,x.d)});
   var h='';
   if(!ex.length&&!so.length)h+=P('✅ Good news, <b>'+esc(firstName())+'</b> — none of your dated records have expired or are expiring in the next 60 days.');
   if(ex.length)h+=P('<b>Expired — please act now</b>')+UL(ex.map(function(x){return LI(esc(x.t),tag(x.v))}));
-  if(so.length)h+=P('<b>Expiring within 60 days</b>')+UL(so.map(function(x){return LI(esc(x.t),tag(x.v))}));
+  if(so.length)h+=P('<b>Due soon</b>')+UL(so.map(function(x){return LI(esc(x.t),tag(x.v))}));
   if(ok.length)h+=P(ok.length+' other record'+(ok.length===1?' is':'s are')+' valid.');
   if(nr.length)h+=P('<b>No record found</b> for: '+nr.map(function(x){return esc(x.t)}).join(', ')+'. Please contact HR to have these added.');
   if(ex.length||so.length)h+=P('Please contact the HR office so renewal can start.');
@@ -1110,9 +1113,9 @@ function brainAdm(t,raw){
  if(/^(hi|hello|hey|hii+|namaste|good (morning|afternoon|evening))\b/.test(t))return{h:P(greet()+'! Ask me how anything works, or for a quick status of expiries and documents.'),c:chips0()};
  if(/thank|dhanyabad|धन्यवाद|tq\b|thx/.test(t))return{h:P('Happy to help! Anything else?')};
  if(/summary|overview|status|today|attention|urgent|alert|dashboard|how many|kati|aaja/.test(t)&&!/add|bulk|notice board/.test(t)){
-  var A=alerts(),ex=A.filter(function(x){return x.d<0}),s30=A.filter(function(x){return x.d>=0&&x.d<=30}),s60=A.filter(function(x){return x.d>30&&x.d<=60});
+  var A=alerts(),ex=A.filter(function(x){return x.d<0}),s30=A.filter(function(x){return x.d>=0&&due(x.k,x.d)});
   var tot=D.length*SL.length,have=Object.keys(cache).filter(function(k){return SL.some(function(s){return k.endsWith(':'+s[0])})}).length;
-  return{h:P('<b>Snapshot · '+esc(TODAY.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</b>')+UL([LI('Employees','<b>'+D.length+'</b> on record'),LI('Expired','<span class="qa-t r">'+ex.length+' document'+(ex.length===1?'':'s')+'</span>'),LI('Expiring in 30 days','<span class="qa-t a">'+s30.length+'</span>'),LI('Expiring in 31–60 days','<span class="qa-t a">'+s60.length+'</span>'),LI('Document vault','<span class="qa-t '+(have/tot>.8?'g':'a')+'">'+Math.round(have/tot*100)+'% uploaded</span>')])+go('alerts','Open Expiry Alerts',1)+go('vault','Open Document Vault',1),c:['Who has expired documents?','Which documents are missing?']}}
+  return{h:P('<b>Snapshot · '+esc(TODAY.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</b>')+UL([LI('Employees','<b>'+D.length+'</b> on record'),LI('Expired','<span class="qa-t r">'+ex.length+' document'+(ex.length===1?'':'s')+'</span>'),LI('Due soon','<span class="qa-t a">'+s30.length+'</span>'),LI('Document vault','<span class="qa-t '+(have/tot>.8?'g':'a')+'">'+Math.round(have/tot*100)+'% uploaded</span>')])+go('alerts','Open Expiry Alerts',1)+go('vault','Open Document Vault',1),c:['Who has expired documents?','Which documents are missing?']}}
  if(/who|which|list|show/.test(t)&&/expir/.test(t)){
   var X=alerts().filter(function(x){return x.d<0}).slice(0,8);
   return{h:X.length?P('Most overdue first (top '+X.length+'):')+UL(X.map(function(x){return LI(esc(tc(x.e.name))+' · #'+esc(x.e.no),esc(x.n)+' — '+tag(x.v))}))+go('alerts','See all in Expiry Alerts'):P('✅ Nothing has expired across Visa/EID, Passport, ILOE, OHC and Medical.'),c:['Today\'s summary']}}
@@ -1249,7 +1252,7 @@ render0=function(){_r();var m=$('#mn');if(V!==last){last=V;m.querySelectorAll('.
 (function(){
 /* each document: its details and its photo together */
 var G=[['Visa & Emirates ID',['eid','vexp'],['visa','eid']],['Labour Card',['lcNo','lcE'],['lcd','ctr']],['Passport',['pp','ppexp','ppl'],['pp']],
-['Driving Licence',['lic'],['licdoc']],['Group Medical',['med','mE'],['mdoc']],['Group Life',['life','lifeE'],['ldoc']],['Workmen Compensation',['wc'],['wdoc']],
+['Driving Licence',['lic'],['licdoc']],['Group Medical',['med','mE'],['mdoc']],['Group Life',['life','lifeE'],['ldoc']],['Workmen Compensation',['wc','wcE'],['wdoc']],
 ['ILOE Insurance',['iloe','iloeE'],['idoc']],['OHC Medical',['ohcCat','ohc'],['ohc']],['Food Safety',['fs'],['fsdoc']],['PIC Training',['pic'],['pdoc']],
 ['Fire Safety',['fire'],['frdoc']],['First Aid',['fa'],['fadoc']],['Photo & Other Documents',[],['photo','oth']]];
 var _ed=employeeEditor;
