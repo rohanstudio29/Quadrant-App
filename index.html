@@ -1379,7 +1379,9 @@ body.lg-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 var LE=false,drag=null,pend=null,tmr=0,lx=0,ly=0;
 var K=function(){return 'qcs_layout_'+(ROLE==='admin'?'admin':'emp'+(USER&&USER.no))};
 var load=function(){try{var j=JSON.parse(localStorage.getItem(K())||'null');return j&&Array.isArray(j.sections)?j:null}catch(e){return null}};
-var save=function(L){try{localStorage.setItem(K(),JSON.stringify(L))}catch(e){}};
+var rt=0,AK='qcs_layout_admin';
+var save=function(L){try{localStorage.setItem(K(),JSON.stringify(L))}catch(e){}
+ if(ROLE==='admin'&&isA()){clearTimeout(rt);rt=setTimeout(function(){sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'layout_admin',data:L,updated_at:new Date().toISOString()})}).catch(function(e){toast('Layout was not shared: '+e.message+' (run the app_settings SQL in Supabase)','warn')})},600)}};
 
 /* saved layout -> list of groups that only contain icons that exist right now */
 function norm(L,tiles,order){
@@ -1432,8 +1434,8 @@ render=function(){_r();try{enhance()}catch(e){console.error(e)}};
 document.addEventListener('click',function(e){
  var t=e.target,g=function(s){return t.closest&&t.closest(s)};
  if(g('.lg-go')){LE=true;render();scrollTo(0,0);return}
- if(g('#lg-done')){LE=false;render();return}
- if(g('#lg-reset')){if(confirm('Put all icons back in the original order?')){try{localStorage.removeItem(K())}catch(x){}LE=false;render()}return}
+ if(g('#lg-done')){fromDom();LE=false;render();return}
+ if(g('#lg-reset')){if(confirm('Put all icons back in the original order?')){try{localStorage.removeItem(K())}catch(x){}if(ROLE==='admin'&&isA())sb('/rest/v1/app_settings?key=eq.layout_admin',{method:'DELETE'}).catch(function(){});LE=false;render()}return}
  if(g('#lg-add')){var w=document.getElementById('lg-edit'),d=mkSec({n:'',ids:[]},{});w.appendChild(d);fromDom();d.querySelector('.lg-name').focus();d.scrollIntoView({behavior:'smooth',block:'center'});return}
  var sec=g('.lg-sec');if(!sec)return;
  if(g('.lg-up')){var p=sec.previousElementSibling;if(p&&p.classList.contains('lg-sec')){sec.parentNode.insertBefore(sec,p);fromDom()}return}
@@ -1494,6 +1496,14 @@ window.addEventListener('pointermove',function(e){
 window.addEventListener('pointerup',endDrag);
 window.addEventListener('pointercancel',endDrag);
 document.addEventListener('touchmove',function(e){if(drag)e.preventDefault()},{passive:false});
+
+/* admin layout is shared: whoever logs in as admin gets the same arrangement */
+var _st=start;
+start=function(f){_st(f);
+ if(!(USER&&USER.role==='admin'&&isA()))return;
+ sb('/rest/v1/app_settings?select=data&key=eq.layout_admin').then(function(r){
+  try{if(r&&r[0])localStorage.setItem('qcs_layout_admin',JSON.stringify(r[0].data))}catch(e){}
+  setTimeout(function(){if(ROLE==='admin'&&!document.getElementById('lg-edit'))render()},1600)}).catch(function(){})};
 })();
 </script>
 
