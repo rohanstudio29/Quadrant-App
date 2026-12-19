@@ -363,7 +363,7 @@ html[data-th=dark] .qa-t.g{background:#173a26;color:#6fe3a0}html[data-th=dark] .
 body.welcoming #thf{display:none}
 </style></head><body>
 <div id="intro" role="presentation"><div class="ix-bg"></div><span class="ix-grid"></span><canvas id="ixc"></canvas><div class="ix-c"><div class="ix-mark"><svg viewBox="0 0 200 200"><circle class="ix-r1" cx="100" cy="100" r="92"/><circle class="ix-r2" cx="100" cy="100" r="78"/></svg><div class="ix-orb"></div><div class="ix-disc"><img data-lg alt=""></div></div><h1 class="ix-t"><span class="ix-l1" aria-label="Quadrant"></span><span class="ix-l2">Catering Services LLC</span></h1><div class="ix-rule"></div><div class="ix-s">Staff Management System</div></div><div class="ix-st" id="ixst">Initializing</div><div class="ix-p"><b></b></div><div class="ix-d">Developed by <b>Rohan Thapa</b></div></div>
-<button id="thf" title="Light / Dark mode">🌙</button><div id="lg"><div class="lc"><div class="ll"><img data-lg><h2>QUADRANT CATERING<br>SERVICES LLC</h2><p>Staff Management System</p><small>Since 2012</small></div><div class="lr" id="lf"><h3>Welcome back 👋</h3><p style="color:var(--m);font-size:13px">Sign in to continue</p><label>USERNAME</label><input id="lu" placeholder="Admin email  or  Employee No." autocomplete="username"><label>PASSWORD</label><div class="pw"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><span id="eye">👁</span></div><div id="le"></div><button class="bt" id="lgb">Sign in →</button><div class="fo" id="fgt">Forgot password?</div><div class="hint">Employees: Username = your Emp No · Password = Date of birth (DDMMYYYY). You can change it after login.</div><div class="devl">Developed by <b>Rohan Thapa</b></div></div><div class="lr" id="fp" style="display:none"><h3>Reset password 🔑</h3><p style="color:var(--m);font-size:13px">Verify your identity to set a new password</p><label>USERNAME</label><input id="fu" placeholder="Emp No  (or  admin)"><label>EMIRATES ID NUMBER  (admin: recovery code)</label><input id="fv" placeholder="784-XXXX-XXXXXXX-X"><label>DATE OF BIRTH  DDMMYYYY (employees)</label><input id="fd2" placeholder="e.g. 16101990"><label>NEW PASSWORD</label><input id="fn" type="password" placeholder="Min 6 characters"><div id="fe"></div><button class="bt" id="frb">Reset password</button><div class="fo" id="fbk">← Back to sign in</div></div></div></div></div><div id="ts"></div>
+<button id="thf" title="Light / Dark mode">🌙</button><div id="lg"><div class="lc"><div class="ll"><img data-lg><h2>QUADRANT CATERING<br>SERVICES LLC</h2><p>Staff Management System</p><small>Since 2012</small></div><div class="lr" id="lf"><h3>Welcome back 👋</h3><p style="color:var(--m);font-size:13px">Sign in to continue</p><label>USERNAME</label><input id="lu" placeholder="Admin  or  Employee No." autocomplete="username"><label>PASSWORD</label><div class="pw"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><span id="eye">👁</span></div><div id="le"></div><button class="bt" id="lgb">Sign in →</button><div class="fo" id="fgt">Forgot password?</div><div class="hint">Employees: Username = your Emp No · Password = Date of birth (DDMMYYYY). You can change it after login.</div><div class="devl">Developed by <b>Rohan Thapa</b></div></div><div class="lr" id="fp" style="display:none"><h3>Reset password 🔑</h3><p style="color:var(--m);font-size:13px">Verify your identity to set a new password</p><label>USERNAME</label><input id="fu" placeholder="Emp No  (or  admin)"><label>EMIRATES ID NUMBER  (admin: recovery code)</label><input id="fv" placeholder="784-XXXX-XXXXXXX-X"><label>DATE OF BIRTH  DDMMYYYY (employees)</label><input id="fd2" placeholder="e.g. 16101990"><label>NEW PASSWORD</label><input id="fn" type="password" placeholder="Min 6 characters"><div id="fe"></div><button class="bt" id="frb">Reset password</button><div class="fo" id="fbk">← Back to sign in</div></div></div></div></div><div id="ts"></div>
 <aside id="side"><div class="br"><img data-lg><b>Quadrant Catering<small>Staff Manager</small></b></div><div id="nvs"></div><div class="sp"></div><div class="devs">Developed by <b>Rohan Thapa</b></div><button class="bt l adm" id="bk">⬇ Backup (photos)</button><button class="bt l adm" id="rs">⬆ Restore backup</button><button class="bt l adm" id="imp">⬆ Import employees</button></aside>
 <main id="mn"></main><div id="md"></div><div id="lb"></div><input type="file" id="fi" hidden><input type="file" id="fr" accept=".json" hidden><input type="file" id="fimp" accept=".json" hidden><input type="file" id="fb" multiple accept="image/*,application/pdf" hidden>
 <script>
@@ -456,6 +456,8 @@ return`<div class="sh"><button class="bk2" data-s="dash">←</button><div class=
 
 
 let USER=null,ROLE='';
+/* Supabase email of the admin account. The password is NOT stored here; it lives only in Supabase. */
+const ADMIN_EMAIL='rohanstudio29@gmail.com';
 const H=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
 const defPw=e=>e.dob?e.dob.split('-').reverse().join(''):(e.eid||'').slice(-4),pk=()=>ROLE==='admin'?'admin':USER.no;
 function ping(){if(localStorage.snd==='0')return;try{const c=new(window.AudioContext||webkitAudioContext)();[[880,0],[1175,.17],[1480,.34]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.connect(g);g.connect(c.destination);const s=c.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.3,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.32);o.start(s);o.stop(s+.35)})}catch(e){}}
@@ -463,9 +465,9 @@ function toast(m){const d=document.createElement('div');d.innerHTML='🔔 '+m;$(
 async function login(){const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;const bad=m=>{$('#le').textContent=m||'❌ Wrong username or password';const l=$('.lc');l.classList.remove('shake');void l.offsetWidth;l.classList.add('shake')};
 if(!u||!p)return bad('Enter your username and password');$('#le').textContent='Signing in…';
 try{
-if(u.includes('@')){const j=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:u,password:p})});SBT=j.access_token;const rows=await sb('/rest/v1/employees?select=data&order=emp_no');D.splice(0,D.length,...rows.map(r=>r.data));USER={role:'admin',name:'Administrator'}}
+if(u==='admin'||u.includes('@')){if(u==='admin'&&/PUT-YOUR/.test(ADMIN_EMAIL))return bad('Set ADMIN_EMAIL in index.html first');const j=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:u==='admin'?ADMIN_EMAIL:u,password:p})});SBT=j.access_token;const rows=await sb('/rest/v1/employees?select=data&order=emp_no');D.splice(0,D.length,...rows.map(r=>r.data));USER={role:'admin',name:'Administrator'}}
 else if(/^\d+$/.test(u)){const r=await sb('/rest/v1/rpc/employee_login',{method:'POST',body:JSON.stringify({p_no:Number(u),p_pw:p})});if(!r)return bad();D.splice(0,D.length,r);USER={role:'emp',no:r.no,name:r.name}}
-else return bad('Admin: use your email. Employees: use your Emp No.');
+else return bad('Admin: type admin. Employees: use your Emp No.');
 const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.data);if(!ns.length&&isA()){loadN();if(N.length)saveN()}
 }catch(e){SBT=null;USER=null;return bad(/too many/i.test(e.message)?'⏳ Too many attempts. Try again in 15 minutes.':(/fetch|network/i.test(e.message)?'No internet connection':null))}
 $('#le').textContent='';start(1);
@@ -1350,5 +1352,157 @@ document.addEventListener('click',async function(ev){var t=ev.target.closest&&ev
 var _n=nav;nav=function(){_n();if(ROLE!=='admin'||document.querySelector('#nvs [data-v="lcard"]'))return;var h=document.querySelector('#nvs [data-v="dash"]');if(h)h.insertAdjacentHTML('afterend','<div class="nv" data-v="lcard"><span class="ni">💳</span><span class="nt">Labour Card</span></div>')};
 var _r=render0;render0=function(){_r();if(ROLE!=='admin')return;if(V==='lcard')document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='lcard')});
  if(V==='dash'&&!$('#mn .ver'))$('#mn').insertAdjacentHTML('beforeend','<small class="ver">Version 8</small>')};
+})();
+</script>
+<style id="v9">
+/* ===== Arrange mode: drag & drop icons + groups ===== */
+.st2.lg-t{display:flex;align-items:center;gap:10px}
+.st2.lg-t .lg-go{margin-left:auto;padding:6px 12px;font-size:12px}
+.lg-gh{margin:24px 0 12px}
+.lg-view>.tg+.st2{margin-top:24px}
+#lg-edit .lg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px dashed var(--g2);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+#lg-edit .lg-bar span{flex:1;min-width:200px;font-size:13px;color:var(--m);line-height:1.5}
+#lg-edit .lg-sec{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px;margin-bottom:14px}
+#lg-edit .lg-hd{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+#lg-edit .lg-hd input{flex:1;min-width:0;padding:8px 12px;font-weight:700}
+#lg-edit .lg-hd button{width:34px;height:34px;padding:0;display:grid;place-items:center;flex:none}
+#lg-edit .lg-grid{min-height:96px;border:2px dashed var(--ln);border-radius:12px;padding:10px}
+#mn #lg-edit .tl{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:lgwig .5s ease-in-out infinite alternate!important}
+#mn #lg-edit .tl.lg-ph{opacity:.25;animation:none!important}
+.lg-clone{box-shadow:0 18px 40px #0007;opacity:.96;transform:scale(1.07) rotate(2deg)}
+.lg-clone .ic{animation:none!important}
+body.lg-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+@keyframes lgwig{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+@media(prefers-reduced-motion:reduce){#mn #lg-edit .tl{animation:none!important}}
+</style><script>
+(function(){
+var LE=false,drag=null,pend=null,tmr=0,lx=0,ly=0;
+var K=function(){return 'qcs_layout_'+(ROLE==='admin'?'admin':'emp'+(USER&&USER.no))};
+var load=function(){try{var j=JSON.parse(localStorage.getItem(K())||'null');return j&&Array.isArray(j.sections)?j:null}catch(e){return null}};
+var save=function(L){try{localStorage.setItem(K(),JSON.stringify(L))}catch(e){}};
+
+/* saved layout -> list of groups that only contain icons that exist right now */
+function norm(L,tiles,order){
+ var seen={},S=(L?L.sections:[]).map(function(s){return{n:String(s.n||''),ids:(s.ids||[]).filter(function(i){if(!tiles[i]||seen[i])return false;seen[i]=1;return true})}});
+ var rest=order.filter(function(i){return!seen[i]});
+ if(!S.length)S.push({n:'',ids:[]});
+ S[0].ids=S[0].ids.concat(rest);return S}
+
+function mkSec(s,tiles){
+ var d=document.createElement('div');d.className='lg-sec';
+ d.innerHTML='<div class="lg-hd"><input class="lg-name" maxlength="40" placeholder="Group name (optional)"><button type="button" class="bt o lg-up" title="Move group up">▲</button><button type="button" class="bt o lg-dn" title="Move group down">▼</button><button type="button" class="bt d lg-del" title="Delete group">🗑</button></div><div class="tg lg-grid"></div>';
+ d.querySelector('.lg-name').value=s.n;
+ var g=d.querySelector('.lg-grid');s.ids.forEach(function(i){if(tiles[i])g.appendChild(tiles[i])});return d}
+
+function fromDom(){
+ var S=[].map.call(document.querySelectorAll('#lg-edit .lg-sec'),function(s){return{n:s.querySelector('.lg-name').value.trim(),ids:[].map.call(s.querySelectorAll('.tl[data-s]'),function(t){return t.dataset.s})}});
+ if(S.length)save({sections:S})}
+
+function enhance(){
+ var mn=document.getElementById('mn');
+ if(!mn||!USER||(V!=='dash'&&V!=='edash')){LE=false;return}
+ var tg=mn.querySelector('.tg');if(!tg)return;
+ var title=tg.previousElementSibling,exp=!!title&&title.textContent.trim()==='All Services';
+ var tiles={},order=[];
+ tg.querySelectorAll('.tl[data-s]').forEach(function(t){tiles[t.dataset.s]=t;order.push(t.dataset.s)});
+ if(LE&&!exp)LE=false;
+ var L=load();
+
+ if(LE){
+  var w=document.createElement('div');w.id='lg-edit';
+  w.innerHTML='<div class="lg-bar"><span>Drag the icons to reorder them or to move them into another group. On a touch screen, press and hold an icon first.</span><button type="button" class="bt o" id="lg-add">➕ New group</button><button type="button" class="bt o" id="lg-reset">↺ Reset</button><button type="button" class="bt" id="lg-done">✔ Done</button></div>';
+  norm(L,tiles,order).forEach(function(s){w.appendChild(mkSec(s,tiles))});
+  tg.replaceWith(w);title.textContent='Arrange services';return}
+
+ if(exp){title.classList.add('lg-t');title.insertAdjacentHTML('beforeend','<button type="button" class="bt o lg-go">✏️ Arrange</button>')}
+ if(!L)return;
+ var allT=tg.querySelector('[data-all]'),S=norm(L,tiles,order).filter(function(s){return s.ids.length});
+ if(!S.length)return;
+ var v=document.createElement('div');v.className='lg-view';
+ S.forEach(function(s){
+  if(s.n){var h=document.createElement('div');h.className='st2 lg-gh';h.textContent=s.n;v.appendChild(h)}
+  var g=document.createElement('div');g.className='tg';s.ids.forEach(function(i){g.appendChild(tiles[i])});v.appendChild(g)});
+ if(allT)v.lastChild.appendChild(allT);
+ tg.replaceWith(v)}
+
+var _r=render;
+render=function(){_r();try{enhance()}catch(e){console.error(e)}};
+
+/* ---- buttons ---- */
+document.addEventListener('click',function(e){
+ var t=e.target,g=function(s){return t.closest&&t.closest(s)};
+ if(g('.lg-go')){LE=true;render();scrollTo(0,0);return}
+ if(g('#lg-done')){LE=false;render();return}
+ if(g('#lg-reset')){if(confirm('Put all icons back in the original order?')){try{localStorage.removeItem(K())}catch(x){}LE=false;render()}return}
+ if(g('#lg-add')){var w=document.getElementById('lg-edit'),d=mkSec({n:'',ids:[]},{});w.appendChild(d);fromDom();d.querySelector('.lg-name').focus();d.scrollIntoView({behavior:'smooth',block:'center'});return}
+ var sec=g('.lg-sec');if(!sec)return;
+ if(g('.lg-up')){var p=sec.previousElementSibling;if(p&&p.classList.contains('lg-sec')){sec.parentNode.insertBefore(sec,p);fromDom()}return}
+ if(g('.lg-dn')){var n=sec.nextElementSibling;if(n&&n.classList.contains('lg-sec')){sec.parentNode.insertBefore(n,sec);fromDom()}return}
+ if(g('.lg-del')){
+  var all=document.querySelectorAll('#lg-edit .lg-sec');
+  if(all.length<2){toast('At least one group is needed','warn');return}
+  var to=sec.previousElementSibling&&sec.previousElementSibling.classList.contains('lg-sec')?sec.previousElementSibling:sec.nextElementSibling;
+  var dst=to.querySelector('.lg-grid');sec.querySelectorAll('.tl[data-s]').forEach(function(x){dst.appendChild(x)});
+  sec.remove();fromDom();toast('Group deleted. Its icons moved to the neighbouring group.','info')}
+});
+document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('lg-name'))fromDom()});
+
+/* while arranging, tapping an icon must not open it */
+window.addEventListener('click',function(e){
+ if(LE&&e.target.closest&&e.target.closest('#lg-edit .tl')){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('contextmenu',function(e){if(LE&&e.target.closest&&e.target.closest('#lg-edit .tl'))e.preventDefault()});
+
+/* ---- drag and drop (mouse, pen and touch) ---- */
+function startDrag(t,x,y){
+ var r=t.getBoundingClientRect(),c=t.cloneNode(true);
+ c.removeAttribute('data-s');c.classList.add('lg-clone');
+ c.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;z-index:300;pointer-events:none;margin:0';
+ document.body.appendChild(c);t.classList.add('lg-ph');document.body.classList.add('lg-dragging');
+ drag={t:t,c:c,dx:x-r.left,dy:y-r.top};lx=x;ly=y;
+ if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+ tmr=setInterval(function(){if(!drag)return;var s=0;if(ly<90)s=-16;else if(ly>innerHeight-90)s=16;if(s){scrollBy(0,s);place(lx,ly)}},16)}
+
+function place(x,y){
+ if(!drag)return;var t=drag.t,el=document.elementFromPoint(x,y);if(!el)return;
+ var tl=el.closest('.tl');
+ if(tl&&tl!==t&&tl.closest('#lg-edit')){
+  var r=tl.getBoundingClientRect(),after=x>r.left+r.width/2;
+  tl.parentNode.insertBefore(t,after?tl.nextSibling:tl);return}
+ var gr=el.closest('.lg-grid');if(!gr){var sc=el.closest('.lg-sec');if(sc)gr=sc.querySelector('.lg-grid')}
+ if(!gr)return;
+ var kids=[].filter.call(gr.querySelectorAll('.tl'),function(k){return k!==t});
+ if(!kids.length){gr.appendChild(t);return}
+ var l=kids[kids.length-1].getBoundingClientRect();
+ if(y>l.bottom||(y>l.top&&x>l.right))gr.appendChild(t)}
+
+function endDrag(){
+ if(pend){clearTimeout(pend.timer);pend=null}
+ if(!drag)return;var d=drag;drag=null;clearInterval(tmr);
+ d.c.remove();d.t.classList.remove('lg-ph');document.body.classList.remove('lg-dragging');fromDom()}
+
+document.addEventListener('pointerdown',function(e){
+ if(!LE||(e.pointerType==='mouse'&&e.button!==0))return;
+ var t=e.target.closest&&e.target.closest('#lg-edit .tl');if(!t)return;
+ pend={t:t,x:e.clientX,y:e.clientY,mouse:e.pointerType==='mouse'};
+ if(!pend.mouse)pend.timer=setTimeout(function(){if(pend){var p=pend;pend=null;startDrag(p.t,p.x,p.y)}},260)});
+window.addEventListener('pointermove',function(e){
+ if(drag){lx=e.clientX;ly=e.clientY;drag.c.style.left=(lx-drag.dx)+'px';drag.c.style.top=(ly-drag.dy)+'px';place(lx,ly);return}
+ if(!pend)return;
+ var d=Math.hypot(e.clientX-pend.x,e.clientY-pend.y);
+ if(pend.mouse){if(d>5){var p=pend;pend=null;startDrag(p.t,e.clientX,e.clientY)}}
+ else if(d>8){clearTimeout(pend.timer);pend=null}else{pend.x=e.clientX;pend.y=e.clientY}});
+window.addEventListener('pointerup',endDrag);
+window.addEventListener('pointercancel',endDrag);
+document.addEventListener('touchmove',function(e){if(drag)e.preventDefault()},{passive:false});
+})();
+</script>
+
+<script>
+/* password show / hide: the emoji is replaced by an SVG, so the click lands on the SVG, not on #eye */
+(function(){
+var ON='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+OFF='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19C5.6 19 2 12 2 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.7 9.7 0 0 1 12 4c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#eye');if(!b)return;
+ e.stopImmediatePropagation();var p=document.getElementById('lp'),show=p.type==='password';p.type=show?'text':'password';b.innerHTML=show?OFF:ON;b.title=show?'Hide password':'Show password';p.focus()},true);
 })();
 </script>
