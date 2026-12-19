@@ -1519,3 +1519,363 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  e.stopImmediatePropagation();var p=document.getElementById('lp'),show=p.type==='password';p.type=show?'text':'password';b.innerHTML=show?OFF:ON;b.title=show?'Hide password':'Show password';p.focus()},true);
 })();
 </script>
+<style id="bulkx">
+.gx-wrap{overflow:auto;max-height:calc(100vh - 290px);border-radius:12px}
+.gx{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%}
+.gx th{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:2px solid var(--ln);padding:8px 6px;text-align:center;white-space:nowrap;font-size:11.5px;color:var(--m)}
+.gx td{padding:3px 4px;border-bottom:1px solid var(--ln);background:var(--card)}
+.gx th.c1,.gx td.c1{position:sticky;left:0;z-index:2;min-width:54px;font-weight:700}
+.gx th.c2,.gx td.c2{position:sticky;left:54px;z-index:2;min-width:170px;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:2px 0 0 var(--ln)}
+.gx th.c1,.gx th.c2{z-index:4}
+.gx input.gi{width:112px;padding:7px 8px;border:1px solid var(--ln);border-radius:8px;background:transparent;color:var(--t);font:600 12.5px inherit;font-family:inherit;text-align:center}
+.gx input.gi:focus{outline:0;border-color:var(--g2);box-shadow:0 0 0 3px #1e9a4f26}
+.gx input.gi.chg{background:#1e9a4f1c;border-color:var(--g2)}
+.gx input.gi.bad{background:#d6362f22;border-color:#d6362f}
+.gx input.gi.ex{color:#d6362f}
+.gx input.gi.sn{color:#c77700}
+.gx tr.hid{display:none}
+.gxbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.gxbar input.s{flex:1;min-width:180px}
+#bprog{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;background:#12713a;color:#fff;padding:11px 18px;border-radius:30px;font:600 13px system-ui,sans-serif;box-shadow:0 8px 28px #0006;display:none;min-width:200px;text-align:center}
+</style>
+<script>
+/* ===== QUADRANT SPEED + BULK TOOLS =====
+   1) fast search   2) small photo thumbnails   3) save only changed employees
+   4) Bulk Dates grid (type / paste from Excel / import CSV)   5) faster bulk file upload */
+(function(){
+/* ---------- 1. fast search: wait until typing pauses ---------- */
+var st=null;
+document.addEventListener('input',function(e){
+ var id=e.target&&e.target.id;
+ if(id!=='q'&&id!=='hq')return;
+ e.stopImmediatePropagation();
+ var v=e.target.value;
+ clearTimeout(st);
+ st=setTimeout(function(){if(id==='hq')V='staff';Q=v;render()},220);
+},true);
+
+/* ---------- 2. small photo thumbnails for lists ---------- */
+var THUMB={},TQ=[],TQS={},tb=false;
+function nextThumb(){
+ if(tb||!TQ.length)return;
+ tb=true;
+ var j=TQ.shift();delete TQS[j.no];
+ var im=new Image();
+ im.onload=function(){
+  try{
+   var S=120,c=document.createElement('canvas');c.width=S;c.height=S;
+   var w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
+   c.getContext('2d').drawImage(im,(w-m)/2,(h-m)/4>0?Math.min((h-m)/4,h-m):0,m,m,0,0,S,S);
+   var url=c.toDataURL('image/jpeg',.72);
+   THUMB[j.no]={src:j.src,url:url};
+   document.querySelectorAll('.av[data-t="'+j.no+'"]').forEach(function(el){el.style.backgroundImage='url('+url+')';el.textContent=' '});
+  }catch(x){}
+  tb=false;setTimeout(nextThumb,15)
+ };
+ im.onerror=function(){tb=false;setTimeout(nextThumb,15)};
+ im.src=j.src;
+}
+avt=function(e){
+ var p=cache[e.no+':photo'];
+ if(!p)return'>'+ini(e.name);
+ var t=THUMB[e.no];
+ if(t&&t.src===p)return'data-t="'+e.no+'" style="background-image:url('+t.url+')"> ';
+ if(!TQS[e.no]){TQS[e.no]=1;TQ.push({no:e.no,src:p});setTimeout(nextThumb,0)}
+ return'data-t="'+e.no+'">'+ini(e.name);
+};
+
+/* ---------- 3. save only the employees that changed ---------- */
+saveStaffRecords=function(list){
+ if(!isA())return Promise.resolve();
+ var rows=(list||D).map(function(e){return{emp_no:Number(e.no),data:e}});
+ if(!rows.length)return Promise.resolve();
+ return sb('/rest/v1/employees?on_conflict=emp_no',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)})
+  .catch(function(e){toast('⚠️ Save failed: '+e.message);throw e});
+};
+/* the Edit Employee form now sends just that one employee */
+var _ce=commitEmployee;
+commitEmployee=function(){
+ var orig=saveStaffRecords;
+ saveStaffRecords=function(){
+  var no=String($('#empNo').value).trim();
+  var rec=D.find(function(x){return String(x.no)===no});
+  return orig(rec?[rec]:undefined).catch(function(){});
+ };
+ try{_ce()}finally{saveStaffRecords=orig}
+};
+
+/* ---------- 4. date helpers ---------- */
+var MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function p2(n){return(n<10?'0':'')+n}
+function mk(y,m,d){
+ if(y<100)y+=2000;
+ if(y<1930||y>2100||m<1||m>12||d<1||d>31)return null;
+ var t=new Date(Date.UTC(y,m-1,d));
+ if(t.getUTCFullYear()!==y||t.getUTCMonth()!==m-1||t.getUTCDate()!==d)return null;
+ return y+'-'+p2(m)+'-'+p2(d);
+}
+/* returns ISO date, '' for blank, or null if it cannot be understood */
+function pd(raw){
+ var s=String(raw==null?'':raw).trim();
+ if(!s)return'';
+ var m;
+ if((m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/)))return mk(+m[1],+m[2],+m[3]);
+ if((m=s.match(/^(\d{1,2})[\/\-.\s](\d{1,2})[\/\-.\s](\d{2}|\d{4})$/)))return mk(+m[3],+m[2],+m[1]);
+ if((m=s.match(/^(\d{2})(\d{2})(\d{4})$/)))return mk(+m[3],+m[2],+m[1]);
+ if((m=s.match(/^(\d{1,2})[\s\-\/.,]*([A-Za-z]{3,9})[\s\-\/.,]*(\d{2}|\d{4})$/))){
+  var mi=MON.indexOf(m[2].slice(0,3).toLowerCase());
+  return mi<0?null:mk(+m[3],mi+1,+m[1]);
+ }
+ if(/^\d{5}(\.\d+)?$/.test(s)){ /* Excel serial number */
+  var n=Math.floor(+s);if(n>=10000&&n<=80000){var t=new Date(Date.UTC(1899,11,30)+n*864e5);return mk(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}
+ }
+ return null;
+}
+function fmt(v){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return m?m[3]+'/'+m[2]+'/'+m[1]:String(v||'')}
+function fmtM(v){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return m?m[3]+'-'+MONS[+m[2]-1]+'-'+m[1]:String(v||'')}
+
+/* ---------- 4b. Bulk Dates grid ---------- */
+var SHORT={dob:'Date of birth',join:'Joining date',vexp:'Visa / EID',lcE:'Labour card',ppexp:'Passport',lic:'Driving licence',mE:'Group medical',lifeE:'Group life',wcE:'Workmen comp',iloeE:'ILOE',ohc:'OHC card',fs:'Food safety',pic:'PIC',fire:'Fire safety',fa:'First aid'};
+var GC=EMP_FIELDS.filter(function(f){return f[2]==='date'}).map(function(f){return{k:f[0],l:SHORT[f[0]]||f[1],full:f[1]}});
+var GP={},GFILT='';           /* GP = unsaved changes {empNo:{key:iso}} */
+function gval(e,k){var p=GP[e.no];return p&&k in p?p[k]:(e[k]||'')}
+function gcls(e,k){
+ var v=gval(e,k),p=GP[e.no],c='gi';
+ if(p&&k in p&&p[k]!==(e[k]||''))c+=' chg';
+ var d=days(v);if(d!==null){if(d<0)c+=' ex';else if(d<=(TH[k]!==undefined?TH[k]:60))c+=' sn'}
+ return c;
+}
+function gcount(){var n=0;for(var no in GP){var e=D.find(function(x){return String(x.no)===String(no)});if(!e)continue;for(var k in GP[no])if(GP[no][k]!==(e[k]||''))n++}return n}
+function gupd(){var b=document.getElementById('gxsave');if(b){var n=gcount();b.textContent='💾 Save All'+(n?' ('+n+')':'');b.disabled=!n;b.style.opacity=n?1:.5}}
+function gridV(){
+ var rows=D.slice().sort(function(a,b){return Number(a.no)-Number(b.no)});
+ return'<div class="sh"><button class="bk2" data-s="dash">←</button><div class="ic" style="background:#0b728522">📝</div><div><h1>Bulk Dates Entry</h1><div class="sub" style="margin:0">'+D.length+' employees · type DD/MM/YYYY or paste a block straight from Excel</div></div></div>'
+ +'<div class="gxbar"><input class="s" id="gxq" placeholder="Search name or Emp No…"><select id="gxf"><option value="">All employees</option>'+GC.map(function(c){return'<option value="'+c.k+'"'+(GFILT===c.k?' selected':'')+'>Missing: '+c.l+'</option>'}).join('')+'</select>'
+ +'<button class="bt o" id="gxtpl">⬇ Template (CSV)</button><button class="bt o" id="gximp">⬆ Import dates (CSV)</button><button class="bt" id="gxsave">💾 Save All</button></div>'
+ +'<div class="pn" style="margin-bottom:12px;font-size:12.5px;color:var(--m);line-height:1.6"><b style="color:var(--t)">Quick way:</b> Download the template, fill dates in Excel, select the date cells, <b>Ctrl+C</b>, click the first cell here and <b>Ctrl+V</b>. Or just type — <b>Enter</b> moves down, <b>Tab</b> moves right. Nothing is saved until you press <b>Save All</b>. Green = changed, red = expired.</div>'
+ +'<div class="pn gx-wrap"><table class="gx"><thead><tr><th class="c1">Emp</th><th class="c2" style="text-align:left">Name</th>'+GC.map(function(c){return'<th title="'+esc(c.full)+'">'+esc(c.l)+'</th>'}).join('')+'</tr></thead><tbody>'
+ +rows.map(function(e){
+   return'<tr data-no="'+e.no+'" data-q="'+esc((e.name+' '+e.no).toLowerCase())+'"><td class="c1">'+e.no+'</td><td class="c2" title="'+esc(e.name)+'">'+esc(e.name)+'</td>'
+   +GC.map(function(c){return'<td><input class="'+gcls(e,c.k)+'" data-no="'+e.no+'" data-k="'+c.k+'" placeholder="DD/MM/YYYY" inputmode="numeric" autocomplete="off" value="'+esc(fmt(gval(e,c.k)))+'"></td>'}).join('')+'</tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function gfilter(){
+ var q=((document.getElementById('gxq')||{}).value||'').toLowerCase().trim(),f=GFILT;
+ document.querySelectorAll('.gx tbody tr').forEach(function(tr){
+  var ok=!q||tr.dataset.q.indexOf(q)>-1;
+  if(ok&&f){var e=D.find(function(x){return String(x.no)===tr.dataset.no});ok=e&&!gval(e,f)}
+  tr.classList.toggle('hid',!ok);
+ });
+}
+function gset(inp,raw){
+ var no=inp.dataset.no,k=inp.dataset.k,e=D.find(function(x){return String(x.no)===String(no)});
+ if(!e)return;
+ var iso=pd(raw);
+ if(iso===null){inp.value=raw;inp.className='gi bad';return false}
+ var cur=e[k]||'';
+ if(iso===cur){if(GP[no]){delete GP[no][k];if(!Object.keys(GP[no]).length)delete GP[no]}}
+ else{(GP[no]=GP[no]||{})[k]=iso}
+ inp.value=fmt(iso);inp.className=gcls(e,k);
+ return true;
+}
+function gnav(inp,dir){
+ var tr=inp.closest('tr'),idx=Array.prototype.indexOf.call(tr.children,inp.closest('td'));
+ var n=tr;
+ do{n=dir>0?n.nextElementSibling:n.previousElementSibling}while(n&&n.classList.contains('hid'));
+ if(n){var t=n.children[idx].querySelector('input');if(t){t.focus();t.select()}}
+}
+document.addEventListener('keydown',function(e){
+ var t=e.target;if(!t||!t.classList||!t.classList.contains('gi'))return;
+ if(e.key==='Enter'||e.key==='ArrowDown'){e.preventDefault();gset(t,t.value);gnav(t,1)}
+ else if(e.key==='ArrowUp'){e.preventDefault();gset(t,t.value);gnav(t,-1)}
+});
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('gi'))setTimeout(function(){try{t.select()}catch(x){}},0)});
+document.addEventListener('change',function(e){
+ var t=e.target;
+ if(t&&t.classList&&t.classList.contains('gi')){gset(t,t.value);gupd()}
+ else if(t&&t.id==='gxf'){GFILT=t.value;gfilter()}
+});
+document.addEventListener('input',function(e){
+ var t=e.target;if(!t)return;
+ if(t.id==='gxq'){gfilter();return}
+ if(t.classList&&t.classList.contains('gi')&&/^\d{1,8}$/.test(t.value)){
+  var v=t.value;
+  if(v.length>4)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);else if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);
+  t.value=v;
+ }
+});
+document.addEventListener('paste',function(e){
+ var t=e.target;if(!t||!t.classList||!t.classList.contains('gi'))return;
+ var txt=(e.clipboardData||window.clipboardData).getData('text');
+ if(!/[\t\n]/.test(txt.replace(/\n$/,'')))return;      /* single value: normal paste */
+ e.preventDefault();
+ var data=txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').map(function(r){return r.split('\t')});
+ var tr=t.closest('tr'),ci=Array.prototype.indexOf.call(tr.children,t.closest('td')),bad=0,n=0;
+ var cur=tr;
+ for(var r=0;r<data.length&&cur;r++){
+  while(cur&&cur.classList.contains('hid'))cur=cur.nextElementSibling;
+  if(!cur)break;
+  for(var c=0;c<data[r].length;c++){
+   var td=cur.children[ci+c];if(!td)break;
+   var inp=td.querySelector('input.gi');if(!inp)break;
+   var raw=data[r][c].trim().replace(/^"|"$/g,'');
+   if(raw==='')continue;
+   if(gset(inp,raw))n++;else bad++;
+  }
+  cur=cur.nextElementSibling;
+ }
+ gupd();
+ toast(bad?('Pasted '+n+' dates · ⚠ '+bad+' could not be read (shown in red)'):('✅ Pasted '+n+' dates — press Save All'));
+});
+async function gsave(){
+ var list=[];
+ for(var no in GP){
+  var e=D.find(function(x){return String(x.no)===String(no)});if(!e)continue;
+  var ch=Object.assign({},GP[no]);
+  Object.keys(ch).forEach(function(k){if(ch[k]===(e[k]||''))delete ch[k]});
+  if(Object.keys(ch).length)list.push(Object.assign({},e,ch));
+ }
+ if(!list.length)return toast('Nothing to save');
+ if(document.querySelector('.gx input.bad'))if(!confirm('Some cells are not valid dates (red). They will be skipped. Save the rest?'))return;
+ var b=document.getElementById('gxsave');if(b){b.disabled=true;b.textContent='Saving…'}
+ try{
+  await saveStaffRecords(list);
+  list.forEach(function(n){var i=D.findIndex(function(x){return String(x.no)===String(n.no)});if(i>-1)D[i]=n});
+  GP={};
+  toast('✅ '+list.length+' employee'+(list.length>1?'s':'')+' updated');
+  render();
+ }catch(x){gupd()}
+}
+/* CSV template + import */
+function csvCell(c){return'"'+String(c==null?'':c).replace(/"/g,'""')+'"'}
+function dl(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));a.download=name;a.click()}
+function csvParse(t){
+ t=t.replace(/^\ufeff/,'');
+ var first=t.split('\n')[0]||'',del=','; 
+ if(first.split(';').length>first.split(',').length)del=';';
+ if(first.split('\t').length>first.split(del).length)del='\t';
+ var rows=[],row=[],cur='',q=false;
+ for(var i=0;i<t.length;i++){
+  var ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+  else if(ch==='"')q=true;
+  else if(ch===del){row.push(cur);cur=''}
+  else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+  else if(ch!=='\r')cur+=ch;
+ }
+ if(cur!==''||row.length){row.push(cur);rows.push(row)}
+ return rows.filter(function(r){return r.some(function(c){return String(c).trim()!==''})});
+}
+function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+document.addEventListener('click',function(e){
+ var t=e.target.closest&&e.target.closest('button');if(!t)return;
+ if(t.id==='gxsave')gsave();
+ else if(t.id==='gxtpl'){
+  var head=['Emp No','Name'].concat(GC.map(function(c){return c.full}));
+  var body=D.slice().sort(function(a,b){return Number(a.no)-Number(b.no)}).map(function(e){return[e.no,e.name].concat(GC.map(function(c){return fmtM(gval(e,c.k))}))});
+  dl('Quadrant_Dates_Template_'+new Date().toISOString().slice(0,10)+'.csv',[head].concat(body).map(function(r){return r.map(csvCell).join(',')}).join('\r\n'));
+  toast('Template downloaded. Open in Excel, fill the dates, then Save as CSV and use Import.');
+ }
+ else if(t.id==='gximp'){
+  var f=document.getElementById('gxfile');
+  if(!f){f=document.createElement('input');f.type='file';f.id='gxfile';f.accept='.csv,.txt,.tsv';f.hidden=true;document.body.appendChild(f);
+   f.onchange=async function(ev){
+    var file=ev.target.files[0];ev.target.value='';if(!file)return;
+    if(/\.xlsx?$/i.test(file.name))return alert('Please save the Excel file as CSV first:\nExcel → File → Save As → CSV (Comma delimited).');
+    var rows=csvParse(await file.text());
+    if(rows.length<2)return alert('The file looks empty.');
+    var H=rows[0].map(nrm),col={};
+    GC.forEach(function(c){var i=H.indexOf(nrm(c.full));if(i<0)i=H.indexOf(nrm(c.l));if(i<0)i=H.indexOf(nrm(c.k));if(i>-1)col[c.k]=i});
+    var ni=H.findIndex(function(h){return h==='empno'||h==='emp'||h==='no'||h==='employeeno'||h==='id'});
+    if(ni<0)ni=0;
+    if(!Object.keys(col).length)return alert('No date columns found. Please use the template from "Template (CSV)".');
+    var n=0,bad=[],miss=[],sample=[];
+    rows.slice(1).forEach(function(r,ri){
+     var no=String(r[ni]||'').trim(),e=D.find(function(x){return String(x.no)===no});
+     if(!e){if(no)miss.push(no);return}
+     Object.keys(col).forEach(function(k){
+      var raw=String(r[col[k]]||'').trim();if(raw==='')return;
+      var iso=pd(raw);
+      if(iso===null){bad.push('Emp '+no+' · '+k+' · "'+raw+'"');return}
+      if(iso===(e[k]||''))return;
+      (GP[e.no]=GP[e.no]||{})[k]=iso;n++;
+      if(sample.length<5)sample.push('Emp '+no+' · '+(GC.find(function(c){return c.k===k})||{}).l+' → '+fmt(iso));
+     });
+    });
+    render();
+    var msg='✅ '+n+' dates loaded from the file — check them, then press Save All.';
+    if(bad.length||miss.length)alert(msg.replace('✅ ','')+'\n\nFirst few:\n'+sample.join('\n')+(bad.length?'\n\n⚠ '+bad.length+' values could not be read:\n'+bad.slice(0,8).join('\n'):'')+(miss.length?'\n\n⚠ Emp No not found: '+miss.slice(0,10).join(', '):''));
+    else toast(msg);
+   };
+  }
+  f.click();
+ }
+});
+/* grid screen is drawn instead of a normal section */
+var _rg=render0;
+render0=function(){
+ if(ROLE==='admin'&&V==='grid'){
+  document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='dash')});
+  $('#mn').innerHTML=gridV();gfilter();gupd();return;
+ }
+ _rg();
+};
+if(!SEC.some(function(s){return s[0]==='grid'})){
+ var vi=SEC.findIndex(function(s){return s[0]==='vault'});
+ SEC.splice(vi<0?SEC.length:vi,0,['grid','Bulk Dates Entry','📝','#0b7285']);
+}
+
+/* ---------- 5. faster bulk file upload (4 at a time, with progress) ---------- */
+var AL={id:'eid',emirates:'eid',emiratesid:'eid',eidcard:'eid',passport:'pp',report:'ohc',medicalreport:'ohc',contract:'ctr',labour:'lcd',labourcard:'lcd',lc:'lcd',other:'oth',
+ medical:'mdoc',insurance:'mdoc',life:'ldoc',workmen:'wdoc',wc:'wdoc',iloe:'idoc',food:'fsdoc',foodsafety:'fsdoc',fire:'frdoc',firesafety:'frdoc',firstaid:'fadoc',licence:'licdoc',license:'licdoc',driving:'licdoc',dl:'licdoc'};
+function prog(t){var b=document.getElementById('bprog');if(!b){b=document.createElement('div');b.id='bprog';document.body.appendChild(b)}if(t){b.textContent=t;b.style.display='block'}else b.style.display='none'}
+$('#fb').onchange=async function(ev){
+ var fs=Array.prototype.slice.call(ev.target.files),bad=[],groups={};
+ fs.forEach(function(f){
+  var m=f.name.match(/^(\d+)(?:[_\-\s.]+([a-z]+))?[^.]*\.[a-z0-9]+$/i);
+  if(!m){bad.push(f.name);return}
+  var k=(m[2]||'photo').toLowerCase();k=AL[k]||k;
+  var emp=D.find(function(x){return String(x.no)===m[1]});
+  if(!emp||!SL.some(function(s){return s[0]===k})||(k==='photo'&&isPdf(f))){bad.push(f.name);return}
+  var gk=emp.no+'|'+k;(groups[gk]=groups[gk]||{no:emp.no,k:k,f:[]}).f.push(f);
+ });
+ ev.target.value='';
+ var jobs=[];
+ Object.keys(groups).forEach(function(g){var G=groups[g];G.f.sort(function(a,b){return a.name<b.name?-1:1});G.f.slice(0,G.k==='photo'?1:MAXF).forEach(function(f,i){jobs.push({no:G.no,k:G.k,i:i,f:f})});if(G.f.length>(G.k==='photo'?1:MAXF))G.f.slice(G.k==='photo'?1:MAXF).forEach(function(f){bad.push(f.name)})});
+ var total=jobs.length,done=0,ok=0,ix=0;
+ if(!total){if(bad.length)alert('No file matched. Name files like 103_photo.jpg, 103_eid.pdf, 103_visa.jpg\n\nSkipped:\n'+bad.slice(0,15).join('\n'));return}
+ prog('Uploading 0 / '+total);
+ async function worker(){
+  while(ix<jobs.length){
+   var j=jobs[ix++];
+   try{await put(fkey(j.no,j.k,j.i),await shrink(j.f));ok++}catch(x){bad.push(j.f.name)}
+   done++;prog('Uploading '+done+' / '+total);
+  }
+ }
+ await Promise.all([worker(),worker(),worker(),worker()]);
+ prog('');
+ toast('✅ '+ok+' uploaded'+(bad.length?' · ⚠ '+bad.length+' skipped':''));
+ if(bad.length)alert('These files were skipped (name not matched, unknown type or too many files):\n\n'+bad.slice(0,30).join('\n')+(bad.length>30?'\n…':'')+'\n\nUse names like 103_photo.jpg · 103_eid.pdf · 103_visa.jpg · 103_passport.pdf');
+ render();
+};
+
+/* ---------- 6. do not redraw the screen while the admin is typing ---------- */
+{
+ var held=null;
+ Object.defineProperty(window,'onDocProgress',{configurable:true,
+  get:function(){return held},
+  set:function(fn){
+   if(typeof fn!=='function'){held=fn;return}
+   var last=0;
+   held=function(d,t){
+    if(d!==t){
+     var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),md=document.getElementById('md');
+     if(typing||(md&&md.classList.contains('on'))||V==='grid')return;
+     if(d-last<40)return;
+    }
+    last=d;fn(d,t);
+   };
+  }});
+}
+})();
+</script>
