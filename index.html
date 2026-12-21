@@ -1265,7 +1265,7 @@ employeeEditor=function(no){_ed(no);var g=document.querySelector('#md .upg'),sav
  head.remove();g.remove()};
 
 /* home: main services only, the rest behind "All Services" */
-var MAIN={admin:['staff','visa','lcard','pass','alerts'],emp:['notices','me','visa','lcard','pass']},all=false;
+var MAIN={admin:['learn','staff','visa','lcard','pass','alerts'],emp:['learn','notices','me','visa','lcard','pass']},all=false;
 var GRID='<svg class="grid4" viewBox="0 0 24 24" fill="none" stroke="#12713a" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
 function trim(html,role){var b=document.createElement('div');b.innerHTML=html;var g=b.querySelector('.tg');if(!g)return html;
  var t=g.previousElementSibling,keep=MAIN[role];
