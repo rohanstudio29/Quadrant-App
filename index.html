@@ -1987,15 +1987,32 @@ document.addEventListener('ended',function(e){if(V==='learn'&&Qu&&e.target.tagNa
 })();
 </script>
 <style>
-.uae{display:flex;width:168px;height:84px;margin:18px auto 0;opacity:0;animation:uaein 1s .9s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
-.uae i{flex:1;margin-right:-.5px;background:linear-gradient(#00732f 33.34%,#fff 33.34% 66.67%,#000 66.67%);animation:uaew 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.06s)!important}
-.uae i.r{background:#f00}
-@keyframes uaew{0%,100%{transform:translateY(calc(var(--a)*-1px));filter:brightness(1.08)}50%{transform:translateY(calc(var(--a)*1px));filter:brightness(.82)}}
-@keyframes uaein{from{opacity:0;clip-path:inset(-60px 100% -60px -60px)}to{opacity:1;clip-path:inset(-60px -60px -60px -60px)}}
-@media(max-height:640px){.uae{width:120px;height:60px;margin-top:10px}}
+.np-ae{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:22px}
+.np-ae figure{margin:0;width:76px;height:60px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);opacity:0;animation:npae .9s 2.5s cubic-bezier(.2,.8,.2,1) forwards}
+.np-ae figure+i+figure{animation-delay:2.7s!important}
+.np-ae i{width:54px;height:1px;background:linear-gradient(90deg,transparent,#e6c36a,transparent);opacity:0;animation:npae .9s 2.9s forwards}
+@keyframes npae{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-height:640px){.np-ae{margin-top:10px;zoom:.75}}
 </style>
 <script>
-/* UAE flag waving on the opening screen */
-(function(){var c=document.querySelector('#intro .ix-c');if(!c)return;var d=document.createElement('div');d.className='uae';d.setAttribute('role','img');d.setAttribute('aria-label','Flag of the United Arab Emirates');
-for(var i=0;i<48;i++){var s=document.createElement('i');if(i<12)s.className='r';s.style.setProperty('--i',47-i);s.style.setProperty('--a',(i/48*6).toFixed(2));d.appendChild(s)}c.appendChild(d)})();
+/* Nepal and UAE flags, styled like the icon tiles of the opening screen */
+(function(){var c=document.querySelector('#intro .ix-c');if(!c)return;var d=document.createElement('div');d.className='np-ae';
+d.innerHTML='<figure><svg width="34" height="42" viewBox="-3 -3 104 128" role="img" aria-label="Flag of Nepal"><path d="M0 0L93 58H35L97 121H0Z" fill="#dc143c" stroke="#003893" stroke-width="5.5"/><path fill="#fff" d="M10 34Q13 52 27 52T44 34Q39 46 27 46T10 34ZM27 33l3 6 6-3-1 6 6 2Q27 49 13 44l6-2-1-6 6 3zM28 71l5 9 9-5v10h10l-6 7 6 9H42v10l-9-5-5 9-5-9-9 5v-10H4l6-9-6-7h10V75l9 5z"/></svg></figure><i></i><figure><svg width="54" height="27" viewBox="0 0 12 6" role="img" aria-label="Flag of the United Arab Emirates"><path fill="#00732f" d="M0 0h12v2H0z"/><path fill="#fff" d="M0 2h12v2H0z"/><path fill="#000" d="M0 4h12v2H0z"/><path fill="#f00" d="M0 0h3v6H0z"/></svg></figure>';
+c.appendChild(d)})();
+</script>
+<style>.np-ae figure{width:88px;height:70px}.np-ae canvas{width:72px;height:56px}</style>
+<script>
+/* make the two flags wave */
+(function(){[].forEach.call(document.querySelectorAll('.np-ae figure svg'),function(svg,n){
+var w=+svg.getAttribute('width')*1.15,h=+svg.getAttribute('height')*1.15,cv=document.createElement('canvas'),x=cv.getContext('2d'),img=new Image(),k=4;
+cv.width=72*k;cv.height=56*k;cv.setAttribute('role','img');cv.setAttribute('aria-label',svg.getAttribute('aria-label'));
+var c=svg.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',w*k);c.setAttribute('height',h*k);
+img.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(c));svg.replaceWith(cv);
+function draw(t){if(!cv.isConnected)return;x.clearRect(0,0,cv.width,cv.height);
+ if(img.complete&&img.width){var W=Math.round(w*k),H=h*k,L=Math.round((cv.width-W)/2),T=(cv.height-H)/2;
+  for(var i=0;i<W;i+=2){var u=i/W,p=u*7-t/170+n,y=T+Math.sin(p)*4*k*u,l=Math.cos(p)*u;
+   x.drawImage(img,u*img.width,0,img.width*2/W,img.height,L+i,y,2,H);
+   x.globalCompositeOperation='source-atop';x.fillStyle=l>0?'rgba(255,255,255,'+l*.3+')':'rgba(0,0,0,'+(-l*.4)+')';x.fillRect(L+i,0,2,cv.height);x.globalCompositeOperation='source-over'}}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw)})})();
 </script>
