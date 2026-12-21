@@ -442,7 +442,7 @@ const SEC=[
 ['fa','First Aid','⛑️','#f03e3e',[['Expiry','fa',1]],'fa'],
 ['lic','Driving Licence','🚗','#495057',[['Expiry','lic',1]],'lic'],
 ['con','Contacts','📞','#099268',[['Mobile','mob'],['WhatsApp','wa',2]],''],
-['lock','Locker & Passport','🔐','#868e96',[['Locker','lock'],['Passport location','ppl']],''],
+['lock','Locker','🔐','#868e96',[['Locker','lock'],['Passport location','ppl']],''],
 ['vault','Document Vault','🗄️','#0b7285'],['notices','Notice Board','📢','#e08a00'],['alerts','Expiry Alerts & Reminders','⏰','#d6362f'],['settings','Settings','⚙️','#495057'],['about','About','ℹ️','#12713a']];
 let SF='all';
 const tint=c=>c+'22';
@@ -1026,7 +1026,7 @@ function allDomains(){
   +P('Also: the <b>moon / sun button</b> (top right) switches dark mode, and your <b>photo</b> on the home page can be tapped to change it. I can also check any of your records — just ask.');
  return P('Here is the whole app. Tap to open:')
   +P('<b>People & documents</b>')+go('staff','👥 Employees',1)+go('vault','🗄️ Document Vault',1)+go('alerts','⏰ Expiry Alerts',1)
-  +P('<b>Document sections</b>')+recs.map(function(s){return go(s[0],s[2]+' '+esc(s[1]),1)}).join('')+go('con','📞 Contacts',1)+go('lock','🔐 Locker & Passport',1)
+  +P('<b>Document sections</b>')+recs.map(function(s){return go(s[0],s[2]+' '+esc(s[1]),1)}).join('')+go('con','📞 Contacts',1)+go('lock','🔐 Locker',1)
   +P('<b>Communication & admin</b>')+go('notices','📢 Notice Board',1)+go('team','🤝 Our Team',1)+go('settings','⚙️ Settings',1)+go('about','ℹ️ About',1)
   +P('Ask me things like <i>"how do I add an employee?"</i>, <i>"how does bulk upload work?"</i> or <i>"who has expired documents?"</i>');
 }
