@@ -1880,64 +1880,109 @@ $('#fb').onchange=async function(ev){
 })();
 </script>
 <style>
-.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:16px}
 .lv .pn{margin:0}.lvb{position:relative;aspect-ratio:16/9;background:#14213d;border-radius:10px;overflow:hidden;margin-bottom:10px}
 .lvb>*{position:absolute;inset:0;width:100%;height:100%;border:0}.lvb img{object-fit:cover}
 .lvb button,.lvb a{background:transparent;color:#fff;font-size:44px;cursor:pointer;display:grid;place-items:center;text-shadow:0 2px 8px #000;text-decoration:none}
+.lvr{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.lvh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 10px}
 </style>
 <script>
-/* ===== LEARNING / TRAINING VIDEOS ===== */
+/* ===== LEARNING: folders, playlists, links and uploads ===== */
 (function(){
-var CATS=['Basic Food Safety','Food Service','Fire Safety','Tawjeeh','Other'];
-var L=[],F='',err='',last='';
-try{L=JSON.parse(localStorage.getItem('qcs_videos'))||[]}catch(e){}
+var CATS=['Basic Food Safety','Food Service','Fire Safety','Tawjeeh'],MAX=50*1048576;
+var L=[],ORD=[],F='',Qu=null,ED=null,err='',last='',busy='';
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
 function info(u){
  var y=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
- if(y)return{src:'https://www.youtube-nocookie.com/embed/'+y[1]+'?autoplay=1&playsinline=1&rel=0',img:'https://i.ytimg.com/vi/'+y[1]+'/hqdefault.jpg'};
+ if(y)return{src:'https://www.youtube-nocookie.com/embed/'+y[1]+'?playsinline=1&rel=0&autoplay=1',img:'https://i.ytimg.com/vi/'+y[1]+'/hqdefault.jpg'};
  var d=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
  if(d)return{src:'https://drive.google.com/file/d/'+d[1]+'/preview'};
  if(/\.(mp4|webm)(\?|$)/i.test(u))return{file:u};
  return{link:u}}
+function player(v){var i=info(v.url);return i.file?'<video src="'+esc(i.file)+'" controls autoplay playsinline></video>':i.src?'<iframe src="'+i.src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':'<a href="'+esc(i.link)+'" target="_blank" rel="noopener">▶</a>'}
+function byId(id){return L.find(function(v){return String(v.id)===String(id)})}
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+function folders(){var u=uniq(L.map(function(v){return v.cat}));return ORD.filter(function(c){return u.indexOf(c)>-1}).concat(u.filter(function(c){return ORD.indexOf(c)<0}))}
+function inF(c){return L.filter(function(v){return v.cat===c}).sort(function(a,b){return(a.n||a.id)-(b.n||b.id)})}
+function btn(a,v,t,c){return'<button class="bt '+(c||'o')+'" data-lv="'+a+'" data-v="'+esc(v)+'">'+t+'</button>'}
+function list(a){return a.map(function(c){return'<option value="'+esc(c)+'">'}).join('')}
+function form(){var e=ED?byId(ED)||{}:{};
+ return'<div class="pn" id="lv-form" data-k="'+esc(ED+'|'+F)+'" style="margin-bottom:16px"><div class="sc" style="margin-top:0">'+(ED?'Edit video':'Add a video')+'</div><div class="nf"><input id="lv-t" placeholder="Video title *" maxlength="120" value="'+esc(e.title)+'">'
+ +(ED?'':'<label>Upload from phone or computer (MP4, up to 50 MB)<input type="file" id="lv-file" accept="video/mp4,video/webm"></label>')
+ +'<input id="lv-u" placeholder="'+(ED?'Video link':'Or paste a YouTube / Google Drive link')+'" value="'+esc(e.url)+'"'+(e.file?' hidden':'')+'>'
+ +'<input id="lv-c" list="lv-cl" placeholder="Folder name *" maxlength="40" value="'+esc(e.cat||F)+'"><datalist id="lv-cl">'+list(uniq(CATS.concat(folders())))+'</datalist>'
+ +'<input id="lv-p" list="lv-pl" placeholder="Playlist name (optional)" maxlength="60" value="'+esc(e.pl)+'"><datalist id="lv-pl">'+list(uniq(L.map(function(v){return v.pl}).filter(Boolean)))+'</datalist>'
+ +'<button class="bt" data-lv="save" id="lv-save"'+(busy?' disabled':'')+'>'+(busy||(ED?'Save changes':'Add video'))+'</button>'+(ED?btn('cancel','','Cancel'):'')+'</div></div>'}
+function card(v){var i=info(v.url),A=ROLE==='admin';
+ return'<div class="pn"><div class="lvb">'+(i.link?player(v):(i.img?'<img src="'+i.img+'" alt="">':'')+'<button data-lv="play" data-v="'+v.id+'" aria-label="Play">▶</button>')+'</div><b>'+esc(v.title)+'</b>'+(A?'<div class="lvr">'+btn('up',v.id,'▲')+btn('down',v.id,'▼')+btn('edit',v.id,'Edit')+btn('del',v.id,'Delete','d')+'</div>':'')+'</div>'}
 function view(){
- var A=ROLE==='admin',cats=[];L.forEach(function(v){if(cats.indexOf(v.cat)<0)cats.push(v.cat)});
- if(cats.indexOf(F)<0)F='';
- var h='<div class="sh"><button class="bk2" data-s="'+(A?'dash':'edash')+'">←</button><div class="ic" style="background:#7048e822">🎓</div><div><h1>Learning</h1><div class="sub" style="margin:0">Training videos</div></div></div>';
- if(A)h+='<div class="pn" style="margin-bottom:16px"><div class="sc" style="margin-top:0">Add a video</div><div class="nf"><input id="lv-t" placeholder="Video title *" maxlength="120"><input id="lv-u" placeholder="YouTube or Google Drive link *"><input id="lv-c" list="lv-cl" placeholder="Category * (choose or type a new one)" maxlength="40"><datalist id="lv-cl">'+CATS.map(function(c){return'<option value="'+c+'">'}).join('')+'</datalist><button class="bt" id="lv-add">Add video</button></div></div>';
+ var A=ROLE==='admin',fs=folders();if(F&&fs.indexOf(F)<0)F='';
+ var h='<div class="sh">'+(F?'<button class="bt o" data-lv="open" data-v="">←</button>':'<button class="bk2" data-s="'+(A?'dash':'edash')+'">←</button>')+'<div class="ic" style="background:#7048e822">'+(F?'📁':'🎓')+'</div><div><h1>'+(F?esc(F):'Learning')+'</h1><div class="sub" style="margin:0">Training videos</div></div></div>';
  if(err)h+='<div class="pn" style="color:var(--r);margin-bottom:12px">'+esc(err)+'</div>';
- if(cats.length>1)h+='<div class="tb">'+[''].concat(cats).map(function(c){return'<button class="bt'+(c===F?'':' o')+'" data-lvf="'+esc(c)+'">'+(esc(c)||'All')+'</button>'}).join('')+'</div>';
- var S=L.filter(function(v){return!F||v.cat===F});
- h+=S.length?'<div class="lv">'+S.map(function(v){var i=info(v.url),p=i.img?'<img src="'+i.img+'" alt="">':'';
-  var box=i.link?'<a href="'+esc(i.link)+'" target="_blank" rel="noopener">▶</a>':p+'<button data-lvp="'+v.id+'" aria-label="Play">▶</button>';
-  return'<div class="pn"><div class="lvb">'+box+'</div><b>'+esc(v.title)+'</b><div class="sub" style="margin:4px 0 0">'+esc(v.cat)+'</div>'+(A?'<button class="bt d" data-lvd="'+v.id+'" style="margin-top:8px">Delete</button>':'')+'</div>'}).join('')+'</div>'
-  :'<div class="pn" style="color:var(--m)">No videos yet.'+(A?' Paste a link above to add the first one.':'')+'</div>';
+ var q=Qu&&byId(Qu.ids[Qu.i]);
+ if(q)h+='<div class="pn" style="margin-bottom:16px"><div class="lvb">'+player(q)+'</div><b>'+esc(q.title)+'</b><div class="sub">'+(Qu.i+1)+' of '+Qu.ids.length+'</div><div class="lvr">'+btn('step',-1,'Previous')+btn('step',1,'Next','bt')+btn('close','','Close')+'</div></div>';
+ if(A)h+=form();
+ if(!F)h+=fs.length?'<div class="lv">'+fs.map(function(c){return'<div class="pn"><b>📁 '+esc(c)+'</b><div class="sub">'+inF(c).length+' videos</div><div class="lvr">'+btn('open',c,'Open','bt')+(A?btn('fup',c,'▲')+btn('fdown',c,'▼')+btn('fren',c,'Rename'):'')+'</div></div>'}).join('')+'</div>':'<div class="pn">No videos yet.</div>';
+ else{var vs=inF(F);uniq(vs.map(function(v){return v.pl||''})).sort(function(a,b){return!!a-!!b}).forEach(function(p){
+  if(p)h+='<div class="lvh"><div class="st2" style="margin:0">'+esc(p)+'</div>'+btn('all',p,'▶ Play all','bt')+(A?btn('pren',p,'Rename'):'')+'</div>';
+  h+='<div class="lv">'+vs.filter(function(v){return(v.pl||'')===p}).map(card).join('')+'</div>'})}
  return h}
+function draw(){if(V==='learn')render()}
 function load(){
- sb('/rest/v1/training_videos?select=data&order=id.desc').then(function(r){
-  var n=r.map(function(x){return x.data}),changed=err||JSON.stringify(n)!==JSON.stringify(L);
-  L=n;err='';localStorage.setItem('qcs_videos',JSON.stringify(L));if(changed&&V==='learn')render()
- }).catch(function(e){err='Videos could not be loaded: '+e.message;if(V==='learn')render()})}
+ return sb('/rest/v1/training_videos?select=id,data&order=id').then(function(r){
+  var n=[],o=[];r.forEach(function(x){if(x.id==0)o=x.data.order||[];else n.push(x.data)});
+  var changed=err||JSON.stringify([n,o])!==JSON.stringify([L,ORD]);L=n;ORD=o;err='';if(changed)draw()
+ }).catch(function(e){err='Videos could not be loaded: '+e.message;draw()})}
+function upsert(rows){return sb('/rest/v1/training_videos?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)})}
+function saveV(a){return upsert(a.map(function(v){return{id:v.id,data:v}}))}
+function done(p,msg){p.then(function(){if(msg)toast(msg);return load()}).then(draw).catch(function(e){toast('Not saved: '+e.message);load()})}
+function upload(file,path){return new Promise(function(ok,no){var x=new XMLHttpRequest();
+ x.open('POST',SBU+'/storage/v1/object/training/'+path);x.setRequestHeader('apikey',SBK);x.setRequestHeader('Authorization','Bearer '+SBT);x.setRequestHeader('Content-Type',file.type);
+ x.upload.onprogress=function(e){busy='Uploading '+Math.round(e.loaded/e.total*100)+'%';var b=$('#lv-save');if(b)b.textContent=busy};
+ x.onload=function(){if(x.status<300)ok();else{var m;try{m=JSON.parse(x.responseText).message}catch(e){}no(new Error(m||'Upload error '+x.status))}};
+ x.onerror=function(){no(new Error('No connection'))};x.send(file)})}
+function save(){
+ var title=$('#lv-t').value.trim(),cat=$('#lv-c').value.trim(),pl=$('#lv-p').value.trim(),url=$('#lv-u').value.trim(),inp=$('#lv-file'),file=inp&&inp.files[0],old=ED&&byId(ED);
+ if(!title||!cat)return toast('Enter a title and a folder name');
+ if(file){if(!/^video\/(mp4|webm)$/.test(file.type))return toast('Choose an MP4 or WebM video');if(file.size>MAX)return toast('This video is over 50 MB. Compress it or use a YouTube link.')}
+ else if(!/^https:\/\//i.test(url))return toast('Choose a video file or paste a link that starts with https://');
+ var id=old?old.id:Date.now(),v={id:id,n:old?old.n||old.id:id,title:title,cat:cat,pl:pl,url:url,file:old?old.file:''};
+ var p=Promise.resolve();
+ if(file){v.file=id+(file.type==='video/webm'?'.webm':'.mp4');v.url=SBU+'/storage/v1/object/public/training/'+v.file;busy='Uploading…';$('#lv-save').disabled=true;p=upload(file,v.file)}
+ p.then(function(){return saveV([v])}).then(function(){busy='';ED=null;F=cat;var fm=$('#lv-form');if(fm)fm.remove();toast('Video saved');return load()}).then(draw)
+ .catch(function(e){busy='';toast('Not saved: '+e.message);var b=$('#lv-save');if(b){b.disabled=false;b.textContent='Add video'}})}
+function swap(a,i,d){var j=i+d;if(i<0||j<0||j>=a.length)return false;var t=a[i];a[i]=a[j];a[j]=t;return true}
+function act(a,val){
+ if(a==='open'){F=val;Qu=ED=null;return draw()}
+ if(a==='play'){Qu={ids:[+val],i:0};draw();return scrollTo(0,0)}
+ if(a==='all'){Qu={ids:inF(F).filter(function(v){return v.pl===val}).map(function(v){return v.id}),i:0};draw();return scrollTo(0,0)}
+ if(a==='step'){var i=Qu.i+ +val;if(i>=0&&i<Qu.ids.length){Qu.i=i;draw()}return}
+ if(a==='close'){Qu=null;return draw()}
+ if(!isA())return toast('Log in as admin again');
+ if(a==='save')return save();
+ if(a==='cancel'){ED=null;return draw()}
+ if(a==='edit'){ED=+val;draw();return scrollTo(0,0)}
+ var v=byId(val);
+ if(a==='del'){if(!confirm('Delete this video?'))return;
+  return done(sb('/rest/v1/training_videos?id=eq.'+v.id,{method:'DELETE'}).then(function(){if(v.file)return sb('/storage/v1/object/training/'+v.file,{method:'DELETE'})}),'Deleted')}
+ if(a==='up'||a==='down'){var g=inF(F).filter(function(x){return(x.pl||'')===(v.pl||'')}),ns=g.map(function(x){return x.n||x.id});
+  if(!swap(g,g.indexOf(v),a==='up'?-1:1))return;g.forEach(function(x,k){x.n=ns[k]});draw();return done(saveV(g))}
+ if(a==='fup'||a==='fdown'){var f=folders();if(!swap(f,f.indexOf(val),a==='fup'?-1:1))return;ORD=f;draw();return done(upsert([{id:0,data:{order:f}}]))}
+ var name=(prompt('New name',val)||'').trim().slice(0,60);if(!name||name===val)return;
+ var key=a==='fren'?'cat':'pl',ch=(a==='fren'?inF(val):inF(F).filter(function(x){return x.pl===val}));
+ ch.forEach(function(x){x[key]=name});var p=saveV(ch);
+ if(a==='fren'){ORD=folders().map(function(c){return c===val?name:c});ORD=uniq(ORD);p=p.then(function(){return upsert([{id:0,data:{order:ORD}}])})}
+ draw();done(p,'Renamed')}
 var r0=render0;
 render0=function(){
  if(V==='learn'&&USER){
   document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='learn')});
-  $('#mn').innerHTML=view();if(last!=='learn'){last=V;load()}return}
- last=V;r0()};
+  var keep=$('#lv-form');$('#mn').innerHTML=view();var nf=$('#lv-form');if(keep&&nf&&keep.dataset.k===nf.dataset.k)nf.replaceWith(keep);if(last!=='learn'){last=V;load()}return}
+ last=V;Qu=ED=null;r0()};
 var n0=nav;
 nav=function(){n0();var s=$('#nvs'),d=document.createElement('div');d.className='nv';d.dataset.v='learn';d.innerHTML='<span class="ni">🎓</span><span class="nt">Learning</span>';s.insertBefore(d,s.querySelector('[data-v="about"]'))};
 SEC.push(['learn','Learning','🎓','#7048e8']);EIDS.unshift('learn');
-document.addEventListener('click',function(e){
- var t=e.target.closest&&e.target.closest('[data-lvf],[data-lvp],[data-lvd],#lv-add');if(!t)return;
- if(t.dataset.lvf!==undefined){F=t.dataset.lvf;render()}
- else if(t.dataset.lvp){var v=L.find(function(x){return String(x.id)===t.dataset.lvp});if(!v)return;var i=info(v.url);
-  t.parentNode.innerHTML=i.file?'<video src="'+esc(i.file)+'" controls autoplay playsinline></video>':'<iframe src="'+i.src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'}
- else if(t.dataset.lvd){if(!isA()||!confirm('Delete this video?'))return;
-  sb('/rest/v1/training_videos?id=eq.'+t.dataset.lvd,{method:'DELETE'}).then(load).catch(function(x){toast('Delete failed: '+x.message)})}
- else{if(!isA())return toast('Log in as admin again to add videos');
-  var title=$('#lv-t').value.trim(),url=$('#lv-u').value.trim(),cat=$('#lv-c').value.trim();
-  if(!title||!cat||!/^https:\/\//i.test(url))return toast('Enter a title, category and a link that starts with https://');
-  var id=Date.now(),o={id:id,title:title,url:url,cat:cat};t.disabled=true;
-  sb('/rest/v1/training_videos',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:id,data:o})}).then(function(){L.unshift(o);toast('Video added');render()}).catch(function(x){t.disabled=false;toast('Not saved: '+x.message)})}
-});
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-lv]');if(t)act(t.dataset.lv,t.dataset.v)});
+document.addEventListener('ended',function(e){if(V==='learn'&&Qu&&e.target.tagName==='VIDEO')act('step',1)},true);
 })();
 </script>
