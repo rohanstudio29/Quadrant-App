@@ -1986,3 +1986,16 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
 document.addEventListener('ended',function(e){if(V==='learn'&&Qu&&e.target.tagName==='VIDEO')act('step',1)},true);
 })();
 </script>
+<style>
+.uae{display:flex;width:168px;height:84px;margin:18px auto 0;opacity:0;animation:uaein 1s .9s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.uae i{flex:1;margin-right:-.5px;background:linear-gradient(#00732f 33.34%,#fff 33.34% 66.67%,#000 66.67%);animation:uaew 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.06s)!important}
+.uae i.r{background:#f00}
+@keyframes uaew{0%,100%{transform:translateY(calc(var(--a)*-1px));filter:brightness(1.08)}50%{transform:translateY(calc(var(--a)*1px));filter:brightness(.82)}}
+@keyframes uaein{from{opacity:0;clip-path:inset(-60px 100% -60px -60px)}to{opacity:1;clip-path:inset(-60px -60px -60px -60px)}}
+@media(max-height:640px){.uae{width:120px;height:60px;margin-top:10px}}
+</style>
+<script>
+/* UAE flag waving on the opening screen */
+(function(){var c=document.querySelector('#intro .ix-c');if(!c)return;var d=document.createElement('div');d.className='uae';d.setAttribute('role','img');d.setAttribute('aria-label','Flag of the United Arab Emirates');
+for(var i=0;i<48;i++){var s=document.createElement('i');if(i<12)s.className='r';s.style.setProperty('--i',47-i);s.style.setProperty('--a',(i/48*6).toFixed(2));d.appendChild(s)}c.appendChild(d)})();
+</script>
