@@ -1879,3 +1879,65 @@ $('#fb').onchange=async function(ev){
 }
 })();
 </script>
+<style>
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.lv .pn{margin:0}.lvb{position:relative;aspect-ratio:16/9;background:#14213d;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.lvb>*{position:absolute;inset:0;width:100%;height:100%;border:0}.lvb img{object-fit:cover}
+.lvb button,.lvb a{background:transparent;color:#fff;font-size:44px;cursor:pointer;display:grid;place-items:center;text-shadow:0 2px 8px #000;text-decoration:none}
+</style>
+<script>
+/* ===== LEARNING / TRAINING VIDEOS ===== */
+(function(){
+var CATS=['Basic Food Safety','Food Service','Fire Safety','Tawjeeh','Other'];
+var L=[],F='',err='',last='';
+try{L=JSON.parse(localStorage.getItem('qcs_videos'))||[]}catch(e){}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function info(u){
+ var y=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+ if(y)return{src:'https://www.youtube-nocookie.com/embed/'+y[1]+'?autoplay=1&playsinline=1&rel=0',img:'https://i.ytimg.com/vi/'+y[1]+'/hqdefault.jpg'};
+ var d=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+ if(d)return{src:'https://drive.google.com/file/d/'+d[1]+'/preview'};
+ if(/\.(mp4|webm)(\?|$)/i.test(u))return{file:u};
+ return{link:u}}
+function view(){
+ var A=ROLE==='admin',cats=[];L.forEach(function(v){if(cats.indexOf(v.cat)<0)cats.push(v.cat)});
+ if(cats.indexOf(F)<0)F='';
+ var h='<div class="sh"><button class="bk2" data-s="'+(A?'dash':'edash')+'">←</button><div class="ic" style="background:#7048e822">🎓</div><div><h1>Learning</h1><div class="sub" style="margin:0">Training videos</div></div></div>';
+ if(A)h+='<div class="pn" style="margin-bottom:16px"><div class="sc" style="margin-top:0">Add a video</div><div class="nf"><input id="lv-t" placeholder="Video title *" maxlength="120"><input id="lv-u" placeholder="YouTube or Google Drive link *"><input id="lv-c" list="lv-cl" placeholder="Category * (choose or type a new one)" maxlength="40"><datalist id="lv-cl">'+CATS.map(function(c){return'<option value="'+c+'">'}).join('')+'</datalist><button class="bt" id="lv-add">Add video</button></div></div>';
+ if(err)h+='<div class="pn" style="color:var(--r);margin-bottom:12px">'+esc(err)+'</div>';
+ if(cats.length>1)h+='<div class="tb">'+[''].concat(cats).map(function(c){return'<button class="bt'+(c===F?'':' o')+'" data-lvf="'+esc(c)+'">'+(esc(c)||'All')+'</button>'}).join('')+'</div>';
+ var S=L.filter(function(v){return!F||v.cat===F});
+ h+=S.length?'<div class="lv">'+S.map(function(v){var i=info(v.url),p=i.img?'<img src="'+i.img+'" alt="">':'';
+  var box=i.link?'<a href="'+esc(i.link)+'" target="_blank" rel="noopener">▶</a>':p+'<button data-lvp="'+v.id+'" aria-label="Play">▶</button>';
+  return'<div class="pn"><div class="lvb">'+box+'</div><b>'+esc(v.title)+'</b><div class="sub" style="margin:4px 0 0">'+esc(v.cat)+'</div>'+(A?'<button class="bt d" data-lvd="'+v.id+'" style="margin-top:8px">Delete</button>':'')+'</div>'}).join('')+'</div>'
+  :'<div class="pn" style="color:var(--m)">No videos yet.'+(A?' Paste a link above to add the first one.':'')+'</div>';
+ return h}
+function load(){
+ sb('/rest/v1/training_videos?select=data&order=id.desc').then(function(r){
+  var n=r.map(function(x){return x.data}),changed=err||JSON.stringify(n)!==JSON.stringify(L);
+  L=n;err='';localStorage.setItem('qcs_videos',JSON.stringify(L));if(changed&&V==='learn')render()
+ }).catch(function(e){err='Videos could not be loaded: '+e.message;if(V==='learn')render()})}
+var r0=render0;
+render0=function(){
+ if(V==='learn'&&USER){
+  document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='learn')});
+  $('#mn').innerHTML=view();if(last!=='learn'){last=V;load()}return}
+ last=V;r0()};
+var n0=nav;
+nav=function(){n0();var s=$('#nvs'),d=document.createElement('div');d.className='nv';d.dataset.v='learn';d.innerHTML='<span class="ni">🎓</span><span class="nt">Learning</span>';s.insertBefore(d,s.querySelector('[data-v="about"]'))};
+SEC.push(['learn','Learning','🎓','#7048e8']);EIDS.unshift('learn');
+document.addEventListener('click',function(e){
+ var t=e.target.closest&&e.target.closest('[data-lvf],[data-lvp],[data-lvd],#lv-add');if(!t)return;
+ if(t.dataset.lvf!==undefined){F=t.dataset.lvf;render()}
+ else if(t.dataset.lvp){var v=L.find(function(x){return String(x.id)===t.dataset.lvp});if(!v)return;var i=info(v.url);
+  t.parentNode.innerHTML=i.file?'<video src="'+esc(i.file)+'" controls autoplay playsinline></video>':'<iframe src="'+i.src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'}
+ else if(t.dataset.lvd){if(!isA()||!confirm('Delete this video?'))return;
+  sb('/rest/v1/training_videos?id=eq.'+t.dataset.lvd,{method:'DELETE'}).then(load).catch(function(x){toast('Delete failed: '+x.message)})}
+ else{if(!isA())return toast('Log in as admin again to add videos');
+  var title=$('#lv-t').value.trim(),url=$('#lv-u').value.trim(),cat=$('#lv-c').value.trim();
+  if(!title||!cat||!/^https:\/\//i.test(url))return toast('Enter a title, category and a link that starts with https://');
+  var id=Date.now(),o={id:id,title:title,url:url,cat:cat};t.disabled=true;
+  sb('/rest/v1/training_videos',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:id,data:o})}).then(function(){L.unshift(o);toast('Video added');render()}).catch(function(x){t.disabled=false;toast('Not saved: '+x.message)})}
+});
+})();
+</script>
