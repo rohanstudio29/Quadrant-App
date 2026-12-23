@@ -1386,6 +1386,140 @@ document.addEventListener('click',function(ev){
 /* a cancelled employee cannot sign in */
 var xst=start;start=function(f){if(USER&&USER.role==='emp'&&isEx(D[0])){alert('This account is no longer active. Please contact the office.');sessionStorage.clear();location.reload();return}xst(f)};
 </script>
+<script id="v-tools">
+(function(){
+/* ===== Employee tools + language (en / ne / hi) ===== */
+var LANG='en';try{LANG=localStorage.getItem('lang')||'en'}catch(e){}
+var TR={};`Tools|टुल्स|टूल्स
+Rate Compare|रेट तुलना|रेट तुलना
+Labour Approval|श्रम स्वीकृति|श्रम स्वीकृति
+My Documents|मेरा कागजात|मेरे दस्तावेज़
+Numbers|नम्बर|नंबर
+Gratuity|ग्रेच्युटी|ग्रेच्युटी
+Exchange Rate|विनिमय दर|विनिमय दर
+Visa Check|भिसा जाँच|वीज़ा जाँच
+Monthly basic salary (AED)|मासिक बेसिक तलब (AED)|मासिक बेसिक वेतन (AED)
+Start date|काम सुरु मिति|काम शुरू तारीख
+End date|काम अन्त्य मिति|काम समाप्ति तारीख
+Unpaid leave days|बिना तलबको बिदा (दिन)|बिना वेतन छुट्टी (दिन)
+Calculate|हिसाब गर्नुहोस्|गणना करें
+Amount to send (AED)|पठाउने रकम (AED)|भेजने की राशि (AED)
+Open|खोल्नुहोस्|खोलें
+All Services|सबै सेवाहरू|सभी सेवाएँ
+Quick Access|छिटो पहुँच|त्वरित पहुँच
+Show less|कम देखाउनुहोस्|कम दिखाएँ
+Home|गृह पृष्ठ|होम
+Employees|कर्मचारीहरू|कर्मचारी
+Ex Employees|पूर्व कर्मचारी|पूर्व कर्मचारी
+Visa & Emirates ID|भिसा र एमिरेट्स आईडी|वीज़ा और एमिरेट्स आईडी
+Labour Card|लेबर कार्ड|लेबर कार्ड
+Passport|राहदानी|पासपोर्ट
+Group Medical|समूह स्वास्थ्य बिमा|समूह चिकित्सा बीमा
+Group Life|समूह जीवन बिमा|समूह जीवन बीमा
+Food Safety|खाद्य सुरक्षा|खाद्य सुरक्षा
+Fire Safety|अग्नि सुरक्षा|अग्नि सुरक्षा
+First Aid|प्राथमिक उपचार|प्राथमिक उपचार
+Driving Licence|सवारी चालक अनुमतिपत्र|ड्राइविंग लाइसेंस
+Contacts|सम्पर्कहरू|संपर्क
+Notice Board|सूचना पाटी|सूचना पट्ट
+Notices|सूचनाहरू|सूचनाएँ
+Settings|सेटिङ|सेटिंग
+About|बारेमा|जानकारी
+Learning|सिकाइ|सीखना
+My Documents & Profile|मेरा कागजात र प्रोफाइल|मेरे दस्तावेज़ और प्रोफ़ाइल
+Password & Photo|पासवर्ड र फोटो|पासवर्ड और फ़ोटो`.split('\n').forEach(function(l){var p=l.split('|');TR[p[0]]={ne:p[1],hi:p[2]}});
+function tx(n){
+ if(!n.parentNode||/SCRIPT|STYLE|TEXTAREA/.test(n.parentNode.nodeName))return;
+ if(n._o===undefined||n.nodeValue!==n._s)n._o=n.nodeValue;
+ var m=n._o.match(/^([^A-Za-z]*)(.*?)(\s*)$/),t=m&&TR[m[2]],v=t&&t[LANG]?m[1]+t[LANG]+m[3]:n._o;
+ n._s=v;if(n.nodeValue!==v)n.nodeValue=v;
+}
+function txAll(r){if(r.nodeType===3)return tx(r);var w=document.createTreeWalker(r,4),n;while(n=w.nextNode())tx(n)}
+new MutationObserver(function(M){M.forEach(function(m){m.addedNodes.forEach(txAll);if(m.type==='characterData')tx(m.target)})}).observe(document.body,{subtree:true,childList:true,characterData:true});
+var sel=document.createElement('select');sel.innerHTML='<option value="en">English</option><option value="ne">नेपाली</option><option value="hi">हिन्दी</option>';sel.value=LANG;sel.setAttribute('aria-label','Language');
+sel.style.cssText='position:fixed;left:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;padding:6px;border-radius:20px;border:1px solid #ccc;background:#fff;color:#111';
+sel.onchange=function(){LANG=sel.value;try{localStorage.setItem('lang',LANG)}catch(e){}txAll(document.body);if(V==='tools')render()};
+document.body.appendChild(sel);txAll(document.body);
+
+var TL=[['rate','📈','Rate Compare'],['labour','🗓️','Labour Approval'],['docs','🔔','My Documents'],['num','🆘','SOS'],['grat','🧮','Gratuity'],['fx','⇄','Exchange Rate'],['visa','✅','Visa Check']],TOOL='',RT=null,FX=null;
+var EXC=['e& money','Al Ansari Exchange','Taptap Send','LuLu Exchange','Al Fardan Exchange','Joyalukkas Exchange','GCC Exchange','Botim','du Pay'];
+function box(h){return '<div class="pn" style="margin-bottom:12px">'+h+'</div>'}
+function lnk(t,u,s){return box('<b>'+t+'</b><p>'+s+'</p><a class="bt" href="'+u+'" target="_blank" rel="noopener">Open</a>')}
+function inp(l,id,type,v){return '<label style="display:block;margin-bottom:10px"><span>'+l+'</span><input id="'+id+'" type="'+type+'" value="'+(v||'')+'" style="width:100%"></label>'}
+var SC='ae';
+var SOS={ae:[
+ [['Emergency','आपत्कालीन','आपातकालीन'],[['999','Police','प्रहरी','पुलिस'],['998','Ambulance','एम्बुलेन्स','एम्बुलेंस'],['997','Fire (Civil Defence)','दमकल (सिभिल डिफेन्स)','दमकल (सिविल डिफेंस)'],['996','Coast Guard','कोस्ट गार्ड','कोस्ट गार्ड'],['995','Search and Rescue','खोज तथा उद्धार','खोज और बचाव']]],
+ [['Work and salary problems','काम र तलबको समस्या','काम और वेतन की समस्या'],[['600590000','MOHRE (Labour Ministry)','MOHRE (श्रम मन्त्रालय)','MOHRE (श्रम मंत्रालय)']]],
+ [['Nepal Embassy / Consulate','नेपाली दूतावास / महावाणिज्य दूतावास','नेपाल दूतावास / वाणिज्य दूतावास'],[['+97126344767','Embassy, Abu Dhabi','दूतावास, अबुधाबी','दूतावास, अबू धाबी'],['+971508180280','Embassy emergency','दूतावास आपत्कालीन','दूतावास आपातकालीन'],['+97142699171','Consulate, Dubai','महावाणिज्य दूतावास, दुबई','वाणिज्य दूतावास, दुबई'],['+971503949304','Consulate phone / WhatsApp','महावाणिज्य दूतावास फोन / WhatsApp','वाणिज्य दूतावास फ़ोन / WhatsApp']]]],
+np:[
+ [['Emergency (inside Nepal)','आपत्कालीन (नेपालभित्र)','आपातकालीन (नेपाल के अंदर)'],[['100','Nepal Police Control','नेपाल प्रहरी कन्ट्रोल','नेपाल पुलिस कंट्रोल'],['16600141516','Nepal Police (toll free)','नेपाल प्रहरी (टोल फ्री)','नेपाल पुलिस (टोल फ्री)'],['1234','Disaster helpline','विपद् हेल्पलाइन','आपदा हेल्पलाइन']]],
+ [['Work and salary problems','काम र तलबको समस्या','काम और वेतन की समस्या'],[['1141','Labour call centre (inside Nepal)','श्रम कल सेन्टर (नेपालभित्र)','श्रम कॉल सेंटर (नेपाल के अंदर)'],['16600150005','Foreign Employment Board (inside Nepal)','वैदेशिक रोजगार बोर्ड (नेपालभित्र)','वैदेशिक रोजगार बोर्ड (नेपाल के अंदर)'],['+97715970008','Call centre from abroad (charged)','विदेशबाट कल सेन्टर (शुल्क लाग्छ)','विदेश से कॉल सेंटर (शुल्क लगेगा)']]]]};
+function sos(){
+ var i={en:0,ne:1,hi:2}[LANG]||0;
+ return '<div class="chp" style="margin-bottom:12px"><span class="'+(SC==='ae'?'on':'')+'" data-sc="ae">🇦🇪 UAE</span><span class="'+(SC==='np'?'on':'')+'" data-sc="np">🇳🇵 '+['Nepal','नेपाल','नेपाल'][i]+'</span></div>'+
+ SOS[SC].map(function(g){return '<h3>'+g[0][i]+'</h3>'+box(g[1].map(function(r){return '<a href="tel:'+r[0]+'" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;text-decoration:none;color:inherit;border-bottom:1px solid #8883"><span><b>'+r[i+1]+'</b><br><span style="color:#d32f2f;font-size:20px;font-weight:700">'+r[0]+'</span></span><span style="flex:none;width:46px;height:46px;border-radius:50%;background:#d32f2f;display:flex;align-items:center;justify-content:center">📞</span></a>'}).join(''))}).join('');
+}
+function body(){
+ if(TOOL==='labour')return box(inp('राहदानी नम्बर / Passport Number','lpp','text')+'<button class="bt" id="lgo" style="width:100%">🔍 जाँच्नुहोस्</button><p><small>यो नम्बर app ले save गर्दैन। बटन थिच्दा नम्बर copy हुन्छ र DoFE को साइट खुल्छ। त्यहाँ Passport Search मा paste गरेर Search थिच्नुहोस्।</small></p>');
+ if(TOOL==='visa')return lnk('ICP (Abu Dhabi, Sharjah, Northern Emirates)','https://smartservices.icp.gov.ae','Visa / Emirates ID validity')+lnk('GDRFA Dubai','https://smart.gdrfad.gov.ae','Dubai visa application status')+lnk('MOHRE','https://inquiry.mohre.gov.ae','Work permit and labour contract');
+ if(TOOL==='num')return sos();
+ if(TOOL==='grat')return box(inp('Monthly basic salary (AED)','gb','number')+inp('Start date','gs','date')+inp('End date','ge','date')+inp('Unpaid leave days','gu','number','0')+'<button class="bt" id="gcalc">Calculate</button><h2 id="gr"></h2><small>Estimate only (Federal Decree-Law 33/2021, full-time private sector). Allowances are not included; lawful deductions may apply.</small>');
+ if(TOOL==='fx')return box(inp('Amount to send (AED)','fa','number','1000')+'<h2 id="fr1">…</h2><small id="fr2"></small>');
+ if(TOOL==='rate'){
+  if(!RT)return box('Loading…');
+  var list=EXC.filter(function(n){return RT.r&&RT.r[n]&&RT.r[n].rate>0});
+  var h=box(inp('Amount to send (AED)','ra','number','1000')+'<small>'+(RT.date?'Rates entered on '+fd(RT.date):'No rates entered yet')+'</small>')+'<div id="rl"></div>';
+  if(isA())h+=box('<b>Admin: today\'s rates</b><table><tr><th>Company</th><th>1 AED = NPR</th><th>Fee AED</th></tr>'+EXC.map(function(n,i){var r=(RT.r||{})[n]||{};return '<tr><td>'+n+'</td><td><input type="number" step="0.01" id="rr'+i+'" value="'+(r.rate||'')+'" style="width:90px"></td><td><input type="number" step="0.01" id="rf'+i+'" value="'+(r.fee||'')+'" style="width:70px"></td></tr>'}).join('')+'</table><button class="bt" id="rsave">Save rates</button>');
+  return h;
+ }
+ return '';
+}
+function rl(){
+ var el=$('#rl');if(!el)return;var a=+$('#ra').value||0;
+ el.innerHTML=EXC.map(function(n){var r=(RT.r||{})[n];return r&&r.rate>0?[n,Math.max(0,a-(+r.fee||0))*r.rate,r]:null}).filter(Boolean).sort(function(x,y){return y[1]-x[1]}).map(function(x,i){return box('<b>'+x[0]+'</b>'+(i?'':' ⭐ Best')+'<h2>NPR '+Math.round(x[1]).toLocaleString()+'</h2><small>1 AED = '+x[2].rate+' · Fee AED '+(x[2].fee||0)+'</small>')}).join('')||box('No rates available');
+}
+function fxShow(){if($('#fr1')&&FX){$('#fr1').textContent='NPR '+Math.round((+$('#fa').value||0)*FX.v).toLocaleString();$('#fr2').textContent='1 AED = NPR '+FX.v.toFixed(2)+' · '+FX.s}}
+async function fxLoad(){
+ var day=function(n){return new Date(Date.now()-n*864e5).toISOString().slice(0,10)};
+ try{var j=await(await fetch('https://www.nrb.org.np/api/forex/v1/rates?page=1&per_page=10&from='+day(7)+'&to='+day(0))).json(),p=j.data.payload.sort(function(a,b){return b.date.localeCompare(a.date)})[0],r=p.rates.find(function(x){return x.currency.iso3==='AED'});FX={v:r.buy/r.currency.unit,s:'Nepal Rastra Bank buy rate, '+p.date}}
+ catch(e){try{var k=await(await fetch('https://open.er-api.com/v6/latest/AED')).json();FX={v:k.rates.NPR,s:'Market reference rate (not NRB), open.er-api.com'}}catch(x){if($('#fr1'))$('#fr1').textContent='Rate not available. Check internet.';return}}
+ fxShow();
+}
+function toolsView(){
+ var head='<div class="sh"><button class="bk2" data-tool="'+(TOOL?'':'exit')+'">←</button><h1>'+(TOOL?TL.find(function(t){return t[0]===TOOL})[2]:'Tools')+'</h1></div>';
+ return head+(TOOL?body():'<div class="tg">'+TL.map(function(t){return '<div class="tl" data-tool="'+t[0]+'"><div class="ic">'+t[1]+'</div><b>'+t[2]+'</b></div>'}).join('')+'</div>');
+}
+var t0=render0;render0=function(){
+ if(V==='tools'){$('#mn').innerHTML=toolsView();document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='tools')});rl();if(TOOL==='fx')fxLoad();return}
+ t0();
+ if(V==='dash'||V==='edash')$('#mn').insertAdjacentHTML('afterbegin','<button class="bt" data-tool="" style="width:100%;margin-bottom:12px">🧰 <span>Tools</span></button>');
+};
+var tn=nav;nav=function(){tn();$('#nvs').insertAdjacentHTML('beforeend','<div class="nv" data-v="tools"><span class="ni">🧰</span><span class="nt">Tools</span></div>')};
+document.addEventListener('input',function(e){if(e.target.id==='ra')rl();if(e.target.id==='fa')fxShow()});
+document.addEventListener('click',async function(ev){
+ var t=ev.target.closest('[data-tool],[data-sc],#gcalc,#rsave,#lgo');if(!t)return;ev.stopPropagation();
+ if(t.id==='lgo'){var pp=$('#lpp').value.replace(/\s/g,'').toUpperCase();if(!pp)return toast('राहदानी नम्बर लेख्नुहोस्');
+  if(navigator.clipboard)navigator.clipboard.writeText(pp).then(function(){toast('Copied: '+pp)},function(){});
+  window.open('https://foreignjob.dofe.gov.np/','_blank','noopener');return}
+ if(t.dataset.sc){SC=t.dataset.sc;render();return}
+ if(t.id==='gcalc'){
+  var b=+$('#gb').value,s=$('#gs').value,e=$('#ge').value;
+  if(!b||!s||!e||e<s)return toast('Enter salary and correct dates');
+  var y=((new Date(e)-new Date(s))/864e5+1-(+$('#gu').value||0))/365;
+  var g=y<1?0:Math.min(b/30*(21*Math.min(y,5)+30*Math.max(y-5,0)),b*24);
+  $('#gr').textContent='AED '+g.toLocaleString(undefined,{maximumFractionDigits:2})+' ('+y.toFixed(2)+' years)';return}
+ if(t.id==='rsave'){
+  var r={};EXC.forEach(function(n,i){if(+$('#rr'+i).value)r[n]={rate:+$('#rr'+i).value,fee:+$('#rf'+i).value||0}});
+  var d={r:r,date:new Date().toLocaleDateString('en-CA')};
+  try{await sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'rates',data:d}])});RT=d;render();toast('Rates saved')}catch(x){toast('Save failed: '+x.message)}return}
+ var k=t.dataset.tool;
+ if(k==='exit'){V=ROLE==='admin'?'dash':'edash';render();return}
+ if(k==='docs'){V=ROLE==='admin'?'alerts':'me';render();return}
+ TOOL=k;V='tools';render();
+ if(k==='rate'){try{var q=await sb('/rest/v1/app_settings?key=eq.rates&select=data');RT=(q&&q[0]&&q[0].data)||{}}catch(x){RT={}}if(V==='tools'&&TOOL==='rate')render()}
+},true);
+})();
+</script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
