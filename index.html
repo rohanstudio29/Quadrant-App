@@ -1278,7 +1278,115 @@ document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.targe
  if(t.dataset.all){ev.stopImmediatePropagation();all=!all;render()}else all=false},true);
 var _n=nav;nav=function(){_n();var h=document.querySelector('.nv[data-v="dash"] .nt');if(h)h.textContent='Home'};
 })();
-</script></body></html><style id="v5">
+</script><script id="v-ex">
+/* ===== Ex Employees + Group Medical Emirates ID update ===== */
+var X=[];
+function isEx(e){return !!(e&&(e.ex||/^(cancel|ex[ -]?emp|resign|terminat)/i.test(e.st||'')))}
+function xs(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function xsplit(){
+ if(!USER||USER.role!=='admin')return;
+ for(var i=X.length-1;i>=0;i--){var n=String(X[i].no);if(!isEx(X[i])||D.some(function(d){return String(d.no)===n})){if(!isEx(X[i])&&!D.some(function(d){return String(d.no)===n}))D.push(X[i]);X.splice(i,1)}}
+ for(var j=D.length-1;j>=0;j--)if(isEx(D[j]))X.push(D.splice(j,1)[0]);
+}
+var xr=render;render=function(){xsplit();xr()};
+SEC.splice(SEC.findIndex(function(s){return s[0]==='vault'}),0,['ex','Ex Employees','🚪','#868e96',[],'']);
+var xc=cnt;cnt=function(s){return s[0]==='ex'?[X.length,1]:xc(s)};
+var xn=nav;nav=function(){xn();if(ROLE!=='admin')return;var a=document.querySelector('#nvs [data-v="about"]');if(a)a.insertAdjacentHTML('beforebegin','<div class="nv" data-v="ex"><span class="ni">🚪</span><span class="nt">Ex Employees</span></div>')};
+
+function exView(){
+ var q=Q.toLowerCase(),L=X.filter(function(e){return !q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q)});
+ CSV=[['Emp','Name','Position','Emirates ID','Mobile','Cancel date','Reason']].concat(L.map(function(e){return[e.no,e.name,e.prof||'',e.eid||'',e.mob||'',e.ex||'',e.exr||'']}));
+ return '<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Ex Employees</h1></div><div class="sub">'+L.length+' cancelled</div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="'+xs(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button></div><div class="pn"><table><tr><th>Emp</th><th>Name</th><th>Emirates ID</th><th>Cancel date</th><th>Reason</th><th></th></tr>'+
+ (L.map(function(e){return '<tr data-e="'+xs(e.no)+'"><td>'+xs(e.no)+'</td><td><b>'+xs(e.name)+'</b><br><small>'+xs(e.prof)+'</small></td><td>'+xs(e.eid||'—')+'</td><td>'+(e.ex?fd(e.ex):'—')+'</td><td>'+xs(e.exr||'—')+'</td><td><button class="bt o" data-restore="'+xs(e.no)+'">↩ Restore</button></td></tr>'}).join('')||'<tr><td colspan="6">No ex employees</td></tr>')+'</table></div>';
+}
+var x0=render0;render0=function(){
+ if(ROLE==='admin'&&V==='ex'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='ex')});$('#mn').innerHTML=exView();var q=$('#q');if(q){q.focus();q.setSelectionRange(Q.length,Q.length)}return}
+ x0()};
+
+/* profile: cancel button; ex records open read-only */
+var xp=prof;prof=function(no){
+ var old=X.find(function(e){return String(e.no)===String(no)});
+ if(old)D.push(old);
+ try{xp(no)}finally{if(old)D.splice(D.indexOf(old),1)}
+ if(ROLE!=='admin')return;
+ var ed=$('#editEmployee');if(!ed)return;
+ if(old){ed.outerHTML='<button class="bt o" data-restore="'+xs(no)+'" style="margin-left:auto">↩ Restore employee</button>'}
+ else ed.insertAdjacentHTML('afterend','<button class="bt d" data-cancel="'+xs(no)+'">🚪 Cancel employee</button>');
+};
+var xed=employeeEditor;employeeEditor=function(no){xed(no);if(no==null&&$('#empNo'))$('#empNo').value=Math.max.apply(null,[100].concat(D.concat(X).map(function(e){return Number(e.no)||0})))+1};
+var xce=commitEmployee;commitEmployee=function(){var n=String($('#empNo').value).trim();if(X.some(function(e){return String(e.no)===n}))return toast('This Employee No. belongs to an ex employee');return xce()};
+
+/* Group medical: Emirates ID update */
+var MF='all';
+var xsec=sec;sec=function(id){
+ var h=xsec(id);if(id!=='med'||ROLE!=='admin')return h;
+ var q=Q.toLowerCase(),L=D.filter(function(e){return(!q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q))&&(MF==='all'||(MF==='ok')===!!e.medEid)});
+ var p='<div class="pn" style="margin-bottom:14px"><div class="sc" style="margin-top:0">Emirates ID update in medical insurance</div><div class="chp">'+[['all','All'],['no','Pending'],['ok','Updated']].map(function(a){return '<span class="'+(MF===a[0]?'on':'')+'" data-mf="'+a[0]+'">'+a[1]+'</span>'}).join('')+'</div><div class="tb"><input type="date" id="bdt" value="'+new Date().toLocaleDateString('en-CA')+'"><button class="bt" id="bmark">✔ Mark selected as Updated</button><button class="bt o" id="bpaste">📋 Paste from Excel</button></div><div style="max-height:380px;overflow:auto"><table><tr><th><input type="checkbox" id="ball" title="Select all"></th><th>Emp</th><th>Name</th><th>Emirates ID</th><th>Status</th><th></th></tr>'+
+ (L.map(function(e){return '<tr><td><input type="checkbox" class="bck" value="'+xs(e.no)+'"></td><td>'+xs(e.no)+'</td><td><b>'+xs(e.name)+'</b></td><td>'+xs(e.eid||'—')+'</td><td>'+(e.medEid?'✅ Updated '+fd(e.medEid):'⏳ Pending')+'</td><td><button class="bt" data-mu="'+xs(e.no)+'">Update</button></td></tr>'}).join('')||'<tr><td colspan="6">Nothing found</td></tr>')+'</table></div></div>';
+ return h.replace('<div class="pn">',function(m){return p+m});
+};
+
+function xbox(title,sub,body,btn){$('#md').innerHTML='<div class="bx" style="max-width:460px"><div class="hd"><div><h2>'+title+'</h2><p>'+sub+'</p></div><button class="x" id="cl">✕</button></div><div class="bd2"><div class="pn" style="display:flex;flex-direction:column;gap:10px">'+body+btn+'</div></div></div>';$('#md').classList.add('on')}
+async function xsave(e,ch){
+ var copy=Object.assign({},e,ch);
+ try{await saveStaffRecords([copy])}catch(err){return false}
+ Object.keys(ch).forEach(function(k){e[k]=ch[k]});return true;
+}
+function find(n){return D.concat(X).find(function(e){return String(e.no)===String(n)})}
+document.addEventListener('click',async function(ev){
+ var t=ev.target.closest('[data-cancel],[data-restore],[data-mu],[data-mf],#xok,#mok');if(!t)return;
+ ev.stopPropagation();if(!isA())return;
+ var d=t.dataset,e;
+ if(d.mf){MF=d.mf;render();return}
+ if(d.cancel){e=find(d.cancel);xbox('Cancel employee',xs(e.name)+' · #'+xs(e.no),'<label>Cancel date<input type="date" id="xdt" value="'+new Date().toLocaleDateString('en-CA')+'" style="width:100%"></label><label>Reason<input id="xwhy" placeholder="Resigned, visa cancelled…" style="width:100%"></label>','<button class="bt d" id="xok" data-no="'+xs(e.no)+'">Move to Ex Employees</button>');return}
+ if(t.id==='xok'){e=find(d.no);var dt=$('#xdt').value;if(!dt)return toast('Select the cancel date');t.disabled=true;
+  if(await xsave(e,{ex:dt,exr:$('#xwhy').value.trim(),st:'Cancelled'})){$('#md').classList.remove('on');V='ex';Q='';render();toast('Moved to Ex Employees')}else t.disabled=false;return}
+ if(d.restore){e=find(d.restore);if(!confirm('Restore '+e.name+' to active employees?'))return;
+  if(await xsave(e,{ex:'',exr:'',st:'Active'})){$('#md').classList.remove('on');render();toast('Employee restored')}return}
+ if(d.mu){e=find(d.mu);xbox('Emirates ID update',xs(e.name)+' · #'+xs(e.no),'<label>Emirates ID number<input id="meid" value="'+xs(e.eid)+'" placeholder="784-XXXX-XXXXXXX-X" style="width:100%"></label><label>Visa / EID expiry<input type="date" id="mexp" value="'+xs(e.vexp)+'" style="width:100%"></label><label>Updated in insurance on (blank = pending)<input type="date" id="mdt" value="'+xs(e.medEid)+'" style="width:100%"></label>','<button class="bt" id="mok" data-no="'+xs(e.no)+'">Save</button>');return}
+ if(t.id==='mok'){e=find(d.no);t.disabled=true;
+  if(await xsave(e,{eid:$('#meid').value.trim(),vexp:$('#mexp').value,medEid:$('#mdt').value})){$('#md').classList.remove('on');render();toast('Emirates ID saved')}else t.disabled=false}
+},true);
+
+/* bulk update: tick rows, or paste Emp No / Emirates ID / expiry from Excel */
+function xdate(v){
+ v=String(v||'').trim();if(!v)return '';
+ var m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),y,mo,d;
+ if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}
+ var t=new Date(Date.UTC(y,mo-1,d));return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):null;
+}
+async function bulkSave(list,btn){
+ btn.disabled=true;
+ try{await saveStaffRecords(list)}catch(err){btn.disabled=false;return}
+ list.forEach(function(n){var e=find(n.no);if(e)Object.assign(e,n)});
+ $('#md').classList.remove('on');render();toast(list.length+' employees updated');
+}
+document.addEventListener('click',function(ev){
+ var t=ev.target.closest('#ball,#bmark,#bpaste,#bsave');if(!t||!isA())return;
+ ev.stopPropagation();
+ if(t.id==='ball'){document.querySelectorAll('.bck').forEach(function(c){c.checked=t.checked});return}
+ var dt=$('#bdt')?$('#bdt').value:'';
+ if(t.id==='bmark'){
+  var list=Array.from(document.querySelectorAll('.bck:checked')).map(function(c){return Object.assign({},find(c.value),{medEid:dt})});
+  if(!list.length)return toast('Select employees first');if(!dt)return toast('Select the update date');
+  if(confirm('Mark '+list.length+' employees as updated on '+fd(dt)+'?'))bulkSave(list,t);return}
+ if(t.id==='bpaste'){xbox('Paste from Excel','Columns: Emp No, Emirates ID, Visa / EID expiry (DD/MM/YYYY, optional)','<textarea id="btx" rows="10" style="width:100%" placeholder="101   784-1990-1234567-1   15/08/2027"></textarea><label>Updated in insurance on<input type="date" id="bdt2" value="'+new Date().toLocaleDateString('en-CA')+'" style="width:100%"></label>','<button class="bt" id="bsave">Update all</button>');return}
+ var list2={},bad=[];
+ $('#btx').value.split(/\r?\n/).forEach(function(line){
+  if(!line.trim())return;
+  var c=line.split(/\t|,|;/).map(function(x){return x.trim()}),e=D.find(function(x){return String(x.no)===c[0]}),x=xdate(c[2]),digits=(c[1]||'').replace(/\D/g,'');
+  if(!e||x===null||!/^784\d{12}$/.test(digits)){if(!/^emp/i.test(c[0]))bad.push(c[0]||line);return}
+  var n=Object.assign({},e,{eid:digits.replace(/^(\d{3})(\d{4})(\d{7})(\d)$/,'$1-$2-$3-$4'),medEid:$('#bdt2').value});if(x)n.vexp=x;list2[n.no]=n;
+ });
+ var L=Object.values(list2);
+ if(!L.length)return toast('No valid rows. Check Emp No, Emirates ID and date');
+ if(confirm(L.length+' employees will be updated.'+(bad.length?' Skipped '+bad.length+' (Emp No): '+bad.slice(0,15).join(', '):'')+' Continue?'))bulkSave(L,t);
+},true);
+
+/* a cancelled employee cannot sign in */
+var xst=start;start=function(f){if(USER&&USER.role==='emp'&&isEx(D[0])){alert('This account is no longer active. Please contact the office.');sessionStorage.clear();location.reload();return}xst(f)};
+</script>
+</body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
 html[data-th=dark] body{background:var(--bg);color:var(--t)}
