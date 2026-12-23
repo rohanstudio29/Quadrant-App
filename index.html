@@ -1491,30 +1491,49 @@ function body(){
  if(TOOL==='fx')return box(inp('Amount to send (AED)','fa','number','1000')+'<h2 id="fr1">…</h2><small id="fr2"></small>');
  if(TOOL==='rate'){
   if(!RT)return box('Loading…');
-  var list=EXC.filter(function(n){return RT.r&&RT.r[n]&&RT.r[n].rate>0});
-  var h=box(inp('Amount to send (AED)','ra','number','1000')+'<small>'+(RT.date?'Rates entered on '+fd(RT.date):'No rates entered yet')+'</small>')+'<div id="rl"></div>';
+  var h='<div style="background:linear-gradient(135deg,#e07b1f,#b05f17);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px"><h2 style="margin:0">📈 आजको रेट तुलना</h2><div>कुन कम्पनी वा एपबाट घरमा धेरै रुपैयाँ पुग्छ</div></div><h3>🇦🇪 युएई (UAE)का आजका रेट</h3>'+card('<b>जम्मा कति तिर्नुहुन्छ? (AED)</b><input id="ra" type="number" value="1000" style="width:100%;font-size:26px;font-weight:700;margin:8px 0"><div id="ml" style="font-weight:700"></div>')+'<div id="rl"></div>';
   if(isA())h+=box('<b>Admin: today\'s rates</b><table><tr><th>Company</th><th>1 AED = NPR</th><th>Fee AED</th></tr>'+EXC.map(function(n,i){var r=(RT.r||{})[n]||{};return '<tr><td>'+n+'</td><td><input type="number" step="0.01" id="rr'+i+'" value="'+(r.rate||'')+'" style="width:90px"></td><td><input type="number" step="0.01" id="rf'+i+'" value="'+(r.fee||'')+'" style="width:70px"></td></tr>'}).join('')+'</table><button class="bt" id="rsave">Save rates</button>');
   return h;
  }
  return '';
 }
+var LINK={'e& money':'https://www.eandmoney.com','Al Ansari Exchange':'https://alansariexchange.com','Taptap Send':'https://www.taptapsend.com','LuLu Exchange':'https://luluexchange.com','Joyalukkas Exchange':'https://www.joyalukkasexchange.com','GCC Exchange':'https://www.gccexchange.com','Botim':'https://botim.me','du Pay':'https://www.du.ae'};
+function badge(t,c){return '<span style="float:right;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:700;background:'+c+'22;color:'+c+'">'+t+'</span>'}
+function card(inner,extra){return '<div class="pn" style="margin-bottom:12px;border-radius:20px;'+(extra||'')+'">'+inner+'</div>'}
 function rl(){
- var el=$('#rl');if(!el)return;var a=+$('#ra').value||0;
- el.innerHTML=EXC.map(function(n){var r=(RT.r||{})[n];return r&&r.rate>0?[n,Math.max(0,a-(+r.fee||0))*r.rate,r]:null}).filter(Boolean).sort(function(x,y){return y[1]-x[1]}).map(function(x,i){return box('<b>'+x[0]+'</b>'+(i?'':' ⭐ Best')+'<h2>NPR '+Math.round(x[1]).toLocaleString()+'</h2><small>1 AED = '+x[2].rate+' · Fee AED '+(x[2].fee||0)+'</small>')}).join('')||box('No rates available');
+ var el=$('#rl');if(!el)return;var a=+$('#ra').value||0,R=RT.r||{};
+ var has=EXC.filter(function(n){return R[n]&&R[n].rate>0}).map(function(n){return[n,Math.max(0,a-(+R[n].fee||0))*R[n].rate,R[n]]}).sort(function(x,y){return y[1]-x[1]});
+ var rest=EXC.filter(function(n){return !(R[n]&&R[n].rate>0)});
+ el.innerHTML=has.map(function(x,i){
+  var kind=/Exchange/.test(x[0])?'मनी एक्सचेन्ज':'मोबाइल एप';
+  return card((i?badge(kind,'#e07b1f'):badge('सबैभन्दा धेरै','#2e9e44'))+'<b style="font-size:17px">'+x[0]+'</b><div style="margin-top:8px">घरमा पुग्ने</div><div style="font-size:30px;font-weight:800;'+(i?'':'color:#2e9e44')+'">NPR '+Math.round(x[1]).toLocaleString('en-US')+'</div>'+(i?'<div style="color:#e5443a;font-weight:700">सबैभन्दा राम्रोभन्दा रु. '+Math.round(has[0][1]-x[1]).toLocaleString('en-US')+' कम</div>':'')+'<div style="margin-top:8px;font-weight:600">⇋ 1 AED = NPR '+(+x[2].rate).toFixed(2)+' &nbsp; 🧾 शुल्क AED '+(+x[2].fee||0)+'</div><small>'+(RT.date?fd(RT.date)+' मा admin ले जाँचेको':'')+'</small>',i?'':'border:2px solid #2e9e44');
+ }).join('')+(rest.length?'<h3>आज जाँच नगरिएका</h3>'+rest.map(function(n){var u=LINK[n];return card(u?'<a href="'+u+'" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;text-decoration:none;color:inherit"><b>'+n+'</b><span style="color:#e07b1f">↗</span></a>':'<b>'+n+'</b>')}).join(''):'')+
+ '<p><small>ⓘ रेट र शुल्क admin ले कम्पनीको app वा काउन्टरमा हेरेर राख्छ। रेट दिनभरि बदलिन सक्छ: पठाउने बेलामा कम्पनीले दिएको रेट नै अन्तिम हो।</small></p>';
 }
-function fxShow(){if($('#fr1')&&FX){$('#fr1').textContent='NPR '+Math.round((+$('#fa').value||0)*FX.v).toLocaleString();$('#fr2').textContent='1 AED = NPR '+FX.v.toFixed(2)+' · '+FX.s}}
+var LV=null,NRB=null;
+function fxShow(){
+ if($('#ml'))$('#ml').textContent=LV?'🟢 Live market rate: 1 AED = NPR '+LV.v.toFixed(2)+' · '+LV.s+' · '+LV.t:'Live rate loading…';
+ if(!$('#fr1'))return;var x=LV||NRB;if(!x)return;var a=+$('#fa').value||0;
+ $('#fr1').textContent='NPR '+Math.round(a*x.v).toLocaleString();
+ $('#fr2').textContent='1 AED = NPR '+x.v.toFixed(2)+' · '+x.s+' · '+x.t+(LV&&NRB?'  |  Nepal Rastra Bank: '+NRB.v.toFixed(2)+' ('+NRB.t+')':'');
+}
+async function getJ(u){var r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 1;return r.json()}
 async function fxLoad(){
- var day=function(n){return new Date(Date.now()-n*864e5).toISOString().slice(0,10)};
- try{var j=await(await fetch('https://www.nrb.org.np/api/forex/v1/rates?page=1&per_page=10&from='+day(7)+'&to='+day(0))).json(),p=j.data.payload.sort(function(a,b){return b.date.localeCompare(a.date)})[0],r=p.rates.find(function(x){return x.currency.iso3==='AED'});FX={v:r.buy/r.currency.unit,s:'Nepal Rastra Bank buy rate, '+p.date}}
- catch(e){try{var k=await(await fetch('https://open.er-api.com/v6/latest/AED')).json();FX={v:k.rates.NPR,s:'Market reference rate (not NRB), open.er-api.com'}}catch(x){if($('#fr1'))$('#fr1').textContent='Rate not available. Check internet.';return}}
+ var now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ try{var c=await getJ('https://api.coinbase.com/v2/exchange-rates?currency=AED'),v=+c.data.rates.NPR;if(!(v>0))throw 1;LV={v:v,s:'Coinbase',t:now}}
+ catch(e){try{var k=await getJ('https://open.er-api.com/v6/latest/AED');LV={v:k.rates.NPR,s:'open.er-api.com (daily)',t:new Date(k.time_last_update_unix*1000).toLocaleDateString('en-CA')}}catch(x){LV=null}}
+ fxShow();
+ try{var day=function(n){return new Date(Date.now()-n*864e5).toISOString().slice(0,10)},j=await getJ('https://www.nrb.org.np/api/forex/v1/rates?page=1&per_page=10&from='+day(7)+'&to='+day(0)),p=j.data.payload.sort(function(a,b){return b.date.localeCompare(a.date)})[0],r=p.rates.find(function(x){return x.currency.iso3==='AED'});NRB={v:r.buy/r.currency.unit,s:'Nepal Rastra Bank buy rate',t:p.date}}catch(e){}
+ if(!LV&&!NRB&&$('#fr1'))$('#fr1').textContent='Rate not available. Check internet.';
  fxShow();
 }
+setInterval(function(){if(V==='tools'&&(TOOL==='fx'||TOOL==='rate')&&!document.hidden)fxLoad()},60000);
 function toolsView(){
  var head='<div class="sh"><button class="bk2" data-tool="'+(TOOL?'':'exit')+'">←</button><h1>'+(TOOL?TL.find(function(t){return t[0]===TOOL})[2]:'Tools')+'</h1></div>';
  return head+(TOOL?body():'<div class="tg">'+TL.map(function(t){return '<div class="tl" data-tool="'+t[0]+'"><div class="ic">'+t[1]+'</div><b>'+t[2]+'</b></div>'}).join('')+'</div>');
 }
 var t0=render0;render0=function(){
- if(V==='tools'){$('#mn').innerHTML=toolsView();document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='tools')});rl();if(TOOL==='fx')fxLoad();return}
+ if(V==='tools'){$('#mn').innerHTML=toolsView();document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='tools')});rl();if(TOOL==='fx'||TOOL==='rate'){fxShow();fxLoad()}return}
  t0();
  if(V==='dash'||V==='edash')$('#mn').insertAdjacentHTML('afterbegin','<button class="bt" data-tool="" style="width:100%;margin-bottom:12px">🧰 <span>Tools</span></button>');
 };
