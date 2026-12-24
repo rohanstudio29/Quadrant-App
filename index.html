@@ -450,12 +450,57 @@ function cnt(s){if(s[0]==='staff')return[D.length,1];if(s[0]==='alerts')return[a
 function dash(){const A=alerts(),n=(k,f)=>A.filter(x=>x.k===k&&f(x.d)).length;
 return`<div class="hero"><div class="tp"><img src="${LOGO}"><div><h1>Quadrant Catering Services LLC</h1><p>Staff Management · ${TODAY.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></div><input id="hq" placeholder="Search employee by name, Emp No, Emirates ID…"><div class="chs"><span><b>${D.length}</b> staff</span><span><b>${n('vexp',d=>d<0)}</b> visa expired</span><span><b>${n('vexp',d=>d>=0&&d<=TH.vexp)}</b> visa due ≤30d</span><span><b>${Object.keys(cache).length}</b> files uploaded</span></div></div>
 <div class="st2">All Services</div><div class="tg">${SEC.map(s=>{const c=cnt(s)[0],g=cnt(s)[1];return`<div class="tl" data-s="${s[0]}"><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><b>${s[1]}</b>${c?`<span class="nb ${g?'g':''}">${c}</span>`:''}</div>`}).join('')}</div>`}
-function sec(id){const s=SEC.find(x=>x[0]===id),cols=s[4],sk=s[5],q=Q.toLowerCase();
+
+// ===== TRAINING STATUS & TRAINED BY =====
+const TRS={'Pending':'#d6362f','EID Update Pending':'#1c6fd6','Trained':'#1f8f3f'};
+let TRC=[],TRL=0;const TRID=['fs','pic','fire','fa'];
+const trE=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trBadge=v=>TRS[v]?`<span style="background:${TRS[v]};color:#fff;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap">${v}</span>`:'—';
+function trSel(k,type,v,attr){v=v||'';
+ const list=type==='st'?Object.keys(TRS):[...new Set([...TRC,...D.flatMap(e=>[e.fsBy,e.picBy,e.fireBy,e.faBy]),v].filter(Boolean))].sort();
+ return `<select ${attr} data-trk="${type}" style="padding:7px;border-radius:8px;font-weight:700;border:2px solid ${type==='st'&&TRS[v]||'#ccc'};${type==='st'&&TRS[v]?'background:'+TRS[v]+';color:#fff':'background:#fff;color:#222'}"><option value="" style="background:#fff;color:#222">— Select —</option>${list.map(o=>`<option value="${trE(o)}" ${o===v?'selected':''} style="background:#fff;color:${TRS[o]||'#222'}">${trE(o)}</option>`).join('')}${type==='by'?'<option value="__add">+ Add company</option>':''}</select>`}
+async function trLoad(){try{const r=await sb('/rest/v1/app_settings?key=eq.trainers&select=data');TRC=(r&&r[0]&&r[0].data.list)||[]}catch(e){}}
+['click','mousedown'].forEach(n=>window.addEventListener(n,e=>{if(e.target.closest&&e.target.closest('select[data-trk]'))e.stopPropagation()},true));
+window.addEventListener('focusin',e=>{if(!TRC.length&&e.target.dataset&&e.target.dataset.trk==='by'&&isA())trLoad()},true);
+window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||!t.dataset.trk||!isA())return;ev.stopPropagation();
+ if(t.value==='__add'){const n=(prompt('Company name')||'').trim();if(!n){t.value='';if(t.dataset.no)render();return}
+  await trLoad();if(!TRC.includes(n))TRC.push(n);
+  try{await sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'trainers',data:{list:TRC}}])})}catch(x){toast('⚠️ Company save failed: '+x.message)}
+  document.querySelectorAll('select[data-trk="by"]').forEach(x=>{if(![...x.options].some(o=>o.value===n))x.add(new Option(n,n),x.options[x.options.length-1])});t.value=n;if(t.id==='trbb')TRBB=n;trChips()}
+ if(t.dataset.trk==='st'){const c=TRS[t.value];t.style.background=c||'#fff';t.style.color=c?'#fff':'#222';t.style.borderColor=c||'#ccc'}
+ if(t.dataset.no){const e=D.find(x=>String(x.no)===t.dataset.no),old=e[t.dataset.k];e[t.dataset.k]=t.value;
+  try{await sb('/rest/v1/employees?emp_no=eq.'+Number(e.no),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({data:e})});toast('Saved')}catch(x){e[t.dataset.k]=old;toast('⚠️ Save failed: '+x.message);render()}}
+},true);
+const TRSEL=new Set();let TRV='',TRBS='',TRBB='';
+const trCount=()=>{const c=document.getElementById('trn');if(c)c.textContent=TRSEL.size+' selected'};
+const trNames=()=>[...new Set([...TRC,...D.flatMap(e=>[e.fsBy,e.picBy,e.fireBy,e.faBy])].filter(Boolean))].sort();
+const trChipHtml=()=>'<b>Companies:</b>'+(trNames().map(n=>`<button type="button" class="bt o" data-trc data-co="${trE(n)}">${trE(n)}</button>`).join('')||'<span>No company added yet. Use Trained by → + Add company</span>');
+function trChips(){const c=document.getElementById('trch');if(c)c.innerHTML=trChipHtml()}
+function trBar(id){if(TRV!==id){TRV=id;TRSEL.clear();TRBS=TRBB=''}
+ return `<div class="pn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px"><label style="font-weight:700;cursor:pointer" data-trc><input type="checkbox" id="trall"> Select all</label><b id="trn">${TRSEL.size} selected</b><span>Status ${trSel('','st',TRBS,'id="trbs"')}</span><span>Trained by ${trSel('','by',TRBB,'id="trbb"')}</span><button class="bt" id="trgo">Apply to selected</button><div id="trch" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${trChipHtml()}</div></div>`}
+window.addEventListener('click',async ev=>{const c=ev.target.closest&&ev.target.closest('[data-trc],#trgo');if(!c)return;ev.stopPropagation();if(!isA())return;
+ const t=ev.target;
+ if(c.dataset.co){TRBB=c.dataset.co;const x=document.getElementById('trbb');if(x)x.value=TRBB;return}
+ if(t.id==='trall'){document.querySelectorAll('.trck').forEach(x=>{x.checked=t.checked;t.checked?TRSEL.add(x.value):TRSEL.delete(x.value)});trCount();return}
+ if(t.classList.contains('trck')){t.checked?TRSEL.add(t.value):TRSEL.delete(t.value);trCount();return}
+ if(t.id!=='trgo')return;
+ const st=TRBS,by=TRBB,id=TRV;
+ if(!TRSEL.size)return toast('Select employees first');
+ if(!st&&!by)return toast('Choose a status or company');
+ if(!confirm('Update '+TRSEL.size+' employees?'))return;
+ const list=D.filter(e=>TRSEL.has(String(e.no))).map(e=>Object.assign({},e,st?{[id+'St']:st}:{},by?{[id+'By']:by}:{}));
+ t.disabled=true;
+ try{await sb('/rest/v1/employees?on_conflict=emp_no',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(list.map(e=>({emp_no:Number(e.no),data:e})))})}catch(x){t.disabled=false;return toast('⚠️ Save failed: '+x.message)}
+ list.forEach(n=>Object.assign(D.find(e=>String(e.no)===String(n.no)),n));
+ TRSEL.clear();TRBS=TRBB='';render();toast(list.length+' employees updated')
+},true);
+window.addEventListener('change',e=>{if(e.target.value==='__add')return;if(e.target.id==='trbs')TRBS=e.target.value;if(e.target.id==='trbb')TRBB=e.target.value},true);
+function sec(id){if(TRID.includes(id)&&!TRC.length&&isA()&&!TRL){TRL=1;trLoad().then(()=>{if(TRC.length)render()})}const s=SEC.find(x=>x[0]===id),cols=s[4],sk=s[5],q=Q.toLowerCase();
 let L=D.filter(e=>(!sk||e[sk]||id==='lcard')&&(!q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q)));
 if(sk){L=L.map(e=>({e,d:days(e[sk])})).sort((a,b)=>(a.d??9e9)-(b.d??9e9));if(SF==='exp')L=L.filter(x=>x.d!==null&&x.d<0);if(SF==='60')L=L.filter(x=>x.d!==null&&x.d>=0&&x.d<=60);if(SF==='ok')L=L.filter(x=>x.d>60)}else L=L.map(e=>({e}));
-CSV=[['Emp','Name',...cols.map(c=>c[0]),...(sk?['Status']:[])],...L.map(x=>[x.e.no,x.e.name,...cols.map(c=>x.e[c[1]]||''),...(sk?[stt(x.e[sk])[1]]:[])])];const cell=(e,c)=>c[2]===1?fd(e[c[1]]):c[2]===2?(e[c[1]]?`<a href="https://wa.me/${e[c[1]].replace(/\D/g,'')}" target="_blank" onclick="event.stopPropagation()" style="color:var(--g);font-weight:700">💬 ${e[c[1]]}</a>`:'—'):(e[c[1]]||'—');
+CSV=[['Emp','Name',...cols.map(c=>c[0]),...(sk?['Status']:[]),...(TRID.includes(id)?['Training Status','Trained By']:[])],...L.map(x=>[x.e.no,x.e.name,...cols.map(c=>x.e[c[1]]||''),...(sk?[stt(x.e[sk])[1]]:[]),...(TRID.includes(id)?[x.e[id+'St']||'',x.e[id+'By']||'']:[])])];const cell=(e,c)=>c[2]===1?fd(e[c[1]]):c[2]===2?(e[c[1]]?`<a href="https://wa.me/${e[c[1]].replace(/\D/g,'')}" target="_blank" onclick="event.stopPropagation()" style="color:var(--g);font-weight:700">💬 ${e[c[1]]}</a>`:'—'):(e[c[1]]||'—');
 return`<div class="sh"><button class="bk2" data-s="dash">←</button><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><div><h1>${s[1]}</h1><div class="sub" style="margin:0">${L.length} employees</div></div></div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="${Q}"><button class="bt o" id="csv">⬇ Export CSV</button></div>${sk?`<div class="chp">${[['all','All'],['exp','Expired'],['60','Due ≤ 60 days'],['ok','Valid']].map(([k,l])=>`<span class="${SF===k?'on':''}" data-f="${k}">${l}</span>`).join('')}</div>`:''}
-<div class="pn"><table><tr><th>Emp</th><th>Name</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${sk?'<th>Status</th>':''}</tr>${L.map(x=>`<tr data-e="${x.e.no}"><td>${x.e.no}</td><td><b>${x.e.name}</b><br><small style="color:var(--m)">${x.e.prof||''}</small></td>${cols.map(c=>`<td>${cell(x.e,c)}</td>`).join('')}${sk?`<td>${bd(x.e[sk])}</td>`:''}</tr>`).join('')||'<tr><td colspan=9>Nothing found</td></tr>'}</table></div>`}
+${TRID.includes(id)&&isA()?trBar(id):''}<div class="pn"><table><tr>${TRID.includes(id)&&isA()?'<th>✓</th>':''}<th>Emp</th><th>Name</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${sk?'<th>Status</th>':''}${TRID.includes(id)?'<th>Training Status</th><th>Trained By</th>':''}</tr>${L.map(x=>`<tr data-e="${x.e.no}">${TRID.includes(id)&&isA()?`<td data-trc><label data-trc style="display:block;padding:6px;cursor:pointer"><input type="checkbox" class="trck" value="${x.e.no}" ${TRSEL.has(String(x.e.no))?'checked':''} style="width:18px;height:18px"></label></td>`:''}<td>${x.e.no}</td><td><b>${x.e.name}</b><br><small style="color:var(--m)">${x.e.prof||''}</small></td>${cols.map(c=>`<td>${cell(x.e,c)}</td>`).join('')}${sk?`<td>${bd(x.e[sk])}</td>`:''}${TRID.includes(id)?['st','by'].map(t=>{const k=id+(t==='st'?'St':'By');return`<td>${isA()?trSel(k,t,x.e[k],`data-no="${x.e.no}" data-k="${k}"`):(t==='st'?trBadge(x.e[k]):trE(x.e[k]||'—'))}</td>`}).join(''):''}</tr>`).join('')||'<tr><td colspan=9>Nothing found</td></tr>'}</table></div>`}
 
 
 let USER=null,ROLE='';
@@ -476,6 +521,7 @@ const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.da
 $('#le').textContent='';start(1);
 // documents sync in the background so the app opens straight away
 let last=0;window.onDocProgress=(d,t)=>{if(d===t||d-last>=10){last=d;try{render()}catch(e){}}};
+if(isA())trLoad().then(()=>{try{if(TRID.includes(V))render()}catch(e){}});
 (isA()?pullAdmin():pullEmp(Number(USER.no),p)).then(()=>{window.onDocProgress=null;try{render()}catch(e){}}).catch(e=>toast('⚠️ Documents could not sync: '+e.message))}
 function nav(){const n=alerts().filter(x=>due(x.k,x.d)).length,I=ROLE==='admin'?[['dash','🏠 All Services'],['staff','👥 Employees'],['notices','📢 Notices'],['alerts','🔔 Notifications'+(n?`<span class="nb2">${n}</span>`:'')],['settings','⚙️ Settings'],['about','ℹ️ About'],['lo','🚪 Logout']]:[['edash','🏠 My Home'],['notices','📢 Notices'],['me','👤 My Profile'],['settings','⚙️ Password & Photo'],['about','ℹ️ About'],['lo','🚪 Logout']];
 $('#nvs').innerHTML=I.map(([v,l])=>{const[ic,...r]=l.split(' ');return`<div class="nv" data-v="${v}"><span class="ni">${ic}</span><span class="nt">${r.join(' ')}</span></div>`}).join('')}
@@ -526,13 +572,15 @@ const EMP_FIELDS=[
  ['life','Group life status','text'],['lifeE','Group life end date','date'],['wc','Workmen compensation','text'],['wcE','Workmen comp expiry','date'],
  ['iloe','ILOE certificate number','text'],['iloeE','ILOE expiry','date'],['ohcCat','OHC category','text'],
  ['ohc','OHC card expiry','date'],['fs','Food safety expiry','date'],['pic','PIC expiry','date'],
- ['fire','Fire safety expiry','date'],['fa','First aid expiry','date'],['rem','Remarks','text']
+ ['fire','Fire safety expiry','date'],['fa','First aid expiry','date'],['rem','Remarks','text'],
+ ['fsSt','Food safety training status','st'],['fsBy','Food safety trained by','by'],['picSt','PIC training status','st'],['picBy','PIC trained by','by'],
+ ['fireSt','Fire safety training status','st'],['fireBy','Fire safety trained by','by'],['faSt','First aid training status','st'],['faBy','First aid trained by','by']
 ];
 function employeeEditor(no){
  if(ROLE!=='admin')return;
  const old=no==null?null:D.find(x=>String(x.no)===String(no));
  const nextNo=old?old.no:(Math.max(100,...D.map(x=>Number(x.no)||0))+1);
- const fields=EMP_FIELDS.map(([k,label,type])=>`<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--m);font-weight:600">${label}<input data-empfield="${k}" type="${type}" value="${String(old?.[k]??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" ${k==='name'?'required':''} placeholder="${label}"></label>`).join('');
+ const fields=EMP_FIELDS.map(([k,label,type])=>type==='st'||type==='by'?`<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--m);font-weight:600">${label}${trSel(k,type,old?.[k],'data-empfield="'+k+'"')}</label>`:`<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--m);font-weight:600">${label}<input data-empfield="${k}" type="${type}" value="${String(old?.[k]??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" ${k==='name'?'required':''} placeholder="${label}"></label>`).join('');
  $('#md').innerHTML=`<div class="bx"><div class="hd"><div><h2>${old?'Edit Employee':'Add New Employee'}</h2><p>${old?'Update employee information and document dates':'New employee record · Employee No. '+nextNo}</p></div><button class="x" id="cl">✕</button></div><div class="bd2"><div class="pn"><div class="sc" style="margin-top:0">Employee No.</div><input id="empNo" value="${nextNo}" ${old?'readonly':''} style="margin-bottom:14px;width:100%"><div class="sc">Personal, contact and document information</div><div class="fl">${fields}</div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="bt o" id="cancelEmployee">Cancel</button><button class="bt" id="saveEmployee" data-oldno="${old?old.no:''}">💾 Save Employee</button></div></div></div></div>`;
  $('#md').classList.add('on');
 }
@@ -562,7 +610,7 @@ $('#md').innerHTML=`<div class="bx"><div class="hd"><div class="av" id="ph" titl
 <div class="sc">Documents (tap to view · upload images or PDF)</div><div class="dc">${SL.slice(1).map(([k,l,i])=>{const v=cache[no+':'+k];return`<div class="dk ${v?'h':(ROLE==='admin'?'':'nr-d')}"><div class="th" data-v2="${k}" ${v&&v.startsWith('data:image')?`style="background-image:url(${v})"`:''}>${v?(v.startsWith('data:image')?'':'<div style="text-align:center">📄<div style="font-size:11px;font-weight:700;color:var(--m)">PDF</div></div>'):i}</div><b>${l}</b>${v?`<button class="bt" data-v2="${k}">View</button>${ROLE==='admin'?`<button class="bt o" data-u="${k}">Replace</button>`:''}`:(ROLE==='admin'?`<button class="bt" data-u="${k}">⬆ Upload</button>`:'<span class="nrt">No record found</span>')}</div>`}).join('')}</div>
 <div class="sc">Visa & Identity</div><div class="fl">${F('Emirates ID',e.eid)}${F('Visa / EID expiry',e.vexp,1)}${F('Labour card no.',e.lcNo)}${F('Labour card expiry',e.lcE,1)}${F('Passport no.',e.pp)}${F('Passport expiry',e.ppexp,1)}${F('Licence expiry',e.lic,1)}</div>
 <div class="sc">Insurance & Health</div><div class="fl">${F('OHC card expiry',e.ohc,1)}${F('OHC category',e.ohcCat)}${F('Group medical',e.mE,1)}${F('Group life',e.lifeE,1)}${F('Workmen comp',e.wc)}${F('Workmen comp expiry',e.wcE,1)}${F('ILOE cert no.',e.iloe)}${F('ILOE expiry',e.iloeE,1)}</div>
-<div class="sc">Training</div><div class="fl">${F('Food safety',e.fs,1)}${F('PIC',e.pic,1)}${F('Fire safety',e.fire,1)}${F('First aid',e.fa,1)}</div>
+<div class="sc">Training</div><div class="fl">${F('Food safety',e.fs,1)}${F('PIC',e.pic,1)}${F('Fire safety',e.fire,1)}${F('First aid',e.fa,1)}${[['fs','Food safety'],['pic','PIC'],['fire','Fire safety'],['fa','First aid']].map(([k,l])=>`<div class="f"><small>${l} status</small><b>${trBadge(e[k+'St'])}</b></div><div class="f"><small>${l} trained by</small><b>${trE(e[k+'By']||'—')}</b></div>`).join('')}</div>
 <div class="sc">Personal & Contact</div><div class="fl">${F('Date of birth',e.dob)}${F('Marital status',e.mar)}${F('Joining date',e.join)}${F('Mobile',e.mob)}<div class="f"><small>WhatsApp</small><b>${w}</b></div>${F('Locker',e.lock)}${F('Remarks',e.rem)}</div></div></div>`;$('#md').dataset.e=no;if(ROLE==='admin')$('#md').classList.add('on');else{$('#mn').innerHTML='<div class="bx" style="margin:auto">'+$('#md').querySelector('.bx').innerHTML+'</div>';$('#md').innerHTML=''}}
 function blobUrl(v){const b=atob(v.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'application/pdf'}))}
 function view(k){const no=$('#md').dataset.e,v=cache[no+':'+k],l=SL.find(s=>s[0]===k)[1],pdf=v.startsWith('data:application/pdf'),u=pdf?blobUrl(v):v,mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -1515,8 +1563,17 @@ function gratShow(){
 }
 document.addEventListener('change',function(ev){if(ev.target.id!=='gemp')return;var e=D.find(function(x){return String(x.no)===ev.target.value});$('#gs').value=gIso(e&&e.join);$('#gr').innerHTML='';if(e&&!gIso(e.join))toast('No joining date saved for this employee')});
 window.gratCalc=gratCalc;
+/* Labour approval: DoFE site shown inside the app */
+function dofeOpen(pp){
+ var u='https://foreignjob.dofe.gov.np/',w=document.createElement('div');w.id='dofew';
+ w.style.cssText='position:fixed;inset:0;z-index:10050;background:var(--card);display:flex;flex-direction:column';
+ w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#0b4d2c;color:#fff"><button class="bt" id="dofex">← फिर्ता</button><b style="flex:1;font-size:14px">श्रम स्वीकृति · '+gEsc(pp)+'</b><button class="bt" id="dofec">Copy</button></div><div style="padding:7px 10px;font-size:12px">तल Passport Search मा नम्बर paste गरेर Search थिच्नुहोस्। पेज खाली देखिए <a href="'+u+'" target="_blank" rel="noopener">यहाँ थिच्नुहोस्</a>।</div><iframe title="DoFE" src="'+u+'" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+ document.body.appendChild(w);
+ w.querySelector('#dofex').onclick=function(){w.remove()};
+ w.querySelector('#dofec').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(pp).then(function(){toast('Copy भयो')},function(){})};
+}
 function body(){
- if(TOOL==='labour')return box(inp('राहदानी नम्बर / Passport Number','lpp','text')+'<button class="bt" id="lgo" style="width:100%">🔍 जाँच्नुहोस्</button><p><small>यो नम्बर app ले save गर्दैन। बटन थिच्दा नम्बर copy हुन्छ र DoFE को साइट खुल्छ। त्यहाँ Passport Search मा paste गरेर Search थिच्नुहोस्।</small></p>');
+ if(TOOL==='labour')return box(inp('राहदानी नम्बर / Passport Number','lpp','text')+'<button class="bt" id="lgo" style="width:100%">🔍 जाँच्नुहोस्</button><p><small>यो नम्बर app ले save गर्दैन। बटन थिच्दा नम्बर copy हुन्छ र DoFE को साइट app भित्रै खुल्छ। त्यहाँ Passport Search मा paste गरेर Search थिच्नुहोस्।</small></p>');
  if(TOOL==='visa')return lnk('ICP (Abu Dhabi, Sharjah, Northern Emirates)','https://smartservices.icp.gov.ae','Visa / Emirates ID validity')+lnk('GDRFA Dubai','https://smart.gdrfad.gov.ae','Dubai visa application status')+lnk('MOHRE','https://inquiry.mohre.gov.ae','Work permit and labour contract');
  if(TOOL==='num')return sos();
  if(TOOL==='grat')return gratView();
@@ -1575,7 +1632,7 @@ document.addEventListener('click',async function(ev){
  var t=ev.target.closest('[data-tool],[data-sc],#gcalc,#rsave,#lgo');if(!t)return;ev.stopPropagation();
  if(t.id==='lgo'){var pp=$('#lpp').value.replace(/\s/g,'').toUpperCase();if(!pp)return toast('राहदानी नम्बर लेख्नुहोस्');
   if(navigator.clipboard)navigator.clipboard.writeText(pp).then(function(){toast('Copied: '+pp)},function(){});
-  window.open('https://foreignjob.dofe.gov.np/','_blank','noopener');return}
+  dofeOpen(pp);return}
  if(t.dataset.sc){SC=t.dataset.sc;render();return}
  if(t.id==='gcalc'){gratShow();return}
  if(t.id==='rsave'){
@@ -2163,7 +2220,7 @@ commitEmployee=function(){
 /* ---------- 4. date helpers ---------- */
 var MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function p2(n){return(n<10?'0':'')+n}
-function mk(y,m,d){
+function mk(y,m,d){if(y<100)y+=2000+y>new Date().getFullYear()+20?1900:2000;
  if(y<100)y+=2000;
  if(y<1930||y>2100||m<1||m>12||d<1||d>31)return null;
  var t=new Date(Date.UTC(y,m-1,d));
