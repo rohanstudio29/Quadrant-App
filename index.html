@@ -1697,6 +1697,70 @@ var r=render0;render0=function(){r();var mn=document.querySelector('#mn');if(!mn
  if(!mn.querySelector('.xstrip')){var s='<div class="xstrip"><span>'+(m[0]||'🎅')+'</span><div>'+f[3]+'</div><span>'+(f[0]==='christmas'?'🎄':ic[1]||ic[0])+'</span></div>',h=mn.querySelector('.sh');h?h.insertAdjacentHTML('afterend',s):mn.insertAdjacentHTML('afterbegin',s)}};
 })();
 </script>
+<style id="fest3-css">
+.xbg{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);font-size:62vmin;line-height:1;opacity:.09;pointer-events:none;z-index:0;white-space:nowrap}
+.xwl{position:absolute;left:12px;right:12px;top:calc(14px + env(safe-area-inset-top,0px));z-index:9;text-align:center;color:#f4dc9a;font:800 22px/1.5 system-ui,sans-serif;text-shadow:0 2px 10px #000b;animation:xrise .8s both}
+.xwl i{display:block;font-style:normal;font-size:44px}
+.xbd{position:fixed;inset:0;z-index:19500;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}
+.xbd img{max-width:min(90vw,400px);max-height:68vh;border-radius:16px}
+</style>
+<script id="v-fest3">
+/* festival background + welcome page, birthday alert + poster */
+(function(){
+var f=window.FEST,A={christmas:'🎄',newyear:'🎆',dashain:'🪁',tihar:'🪔',holi:'🎨',fitr:'🏮',adha:'🕌',ramadan:'🏮',hijri:'🌙',mawlid:'🕌',etihad:'🇦🇪',maghe:'🌞',shivaratri:'🔱',buddha:'🪷',teej:'🌺',chhath:'🌅',nepalnew:'🌺',constitution:'🇳🇵',lhosar:'🎊',tamu:'🎊'};
+if(f){
+ var st=document.createElement('style');st.textContent='img.big{display:none!important}';document.head.appendChild(st);
+ var bg=document.createElement('div');bg.className='xbg';bg.setAttribute('aria-hidden','true');bg.textContent=A[f[0]]||'✨';document.body.appendChild(bg);
+ new MutationObserver(function(){var w=document.getElementById('wl');if(w&&!w.querySelector('.xwl'))w.insertAdjacentHTML('beforeend','<div class="xwl"><i>'+(A[f[0]]||'✨')+'</i>'+f[3]+'</div>')}).observe(document.body,{childList:true});
+}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function isBd(e){var t=today().slice(5),b=String(e.dob||'').slice(5,10),y=new Date().getFullYear();return b===t||(b==='02-29'&&t==='02-28'&&new Date(y,1,29).getMonth()!==1)}
+function people(){
+ var o={};if(typeof N!=='undefined')N.forEach(function(n){if(n.bd&&n.exp===today())o[n.bd.no]=n.bd});
+ if(ROLE)D.filter(isBd).forEach(function(e){o[e.no]={no:e.no,name:e.name,prof:e.prof||''}});
+ return Object.values(o);
+}
+function load(src){return new Promise(function(ok){if(!src)return ok(null);var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
+async function poster(p){
+ var c=document.createElement('canvas');c.width=1080;c.height=1350;var x=c.getContext('2d');
+ var g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#0b3d20');g.addColorStop(.6,'#12713a');g.addColorStop(1,'#07250f');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ var col=['#f4dc9a','#ff6b6b','#6fe29a','#7cc7ff','#fff'];for(var i=0;i<150;i++){x.fillStyle=col[i%5];x.save();x.translate((i*373)%1080,(i*241)%1350);x.rotate(i);x.fillRect(-7,-3,14,6);x.restore()}
+ x.strokeStyle='#c9a24b';x.lineWidth=6;x.strokeRect(36,36,1008,1278);
+ x.textAlign='center';x.font='120px serif';x.fillText('🎈',140,190);x.fillText('🎈',940,190);x.fillText('🎂',540,1150);
+ x.fillStyle='#f4dc9a';x.font='italic 700 110px Georgia,serif';x.fillText('Happy Birthday',540,300);
+ var im=await load(cache[p.no+':photo']);x.save();x.beginPath();x.arc(540,590,220,0,7);x.fillStyle='#fff';x.fill();x.clip();
+ if(im){var s=Math.max(440/im.width,440/im.height);x.drawImage(im,540-im.width*s/2,590-im.height*s/2,im.width*s,im.height*s)}
+ else{x.fillStyle='#12713a';x.font='700 170px system-ui';x.fillText(String(p.name).split(/\s+/).slice(0,2).map(function(w){return w[0]}).join(''),540,650)}
+ x.restore();x.strokeStyle='#c9a24b';x.lineWidth=12;x.beginPath();x.arc(540,590,226,0,7);x.stroke();
+ x.fillStyle='#fff';x.font='800 62px system-ui';x.fillText(p.name,540,910,980);x.font='36px system-ui';x.fillStyle='#dcefe3';x.fillText(p.prof||'',540,970,980);x.fillText('Wishing you health, happiness and success!',540,1030,980);
+ x.fillStyle='#f4dc9a';x.font='700 36px system-ui';x.fillText('QUADRANT CATERING SERVICES LLC',540,1260);
+ return c;
+}
+async function show(p){
+ var c=await poster(p),old=document.querySelector('.xbd');if(old)old.remove();
+ var o=document.createElement('div');o.className='xbd';o.innerHTML='<img alt="Birthday poster" src="'+c.toDataURL('image/jpeg',.9)+'"><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="bt" data-a="share">Share / Download</button>'+(ROLE==='admin'?'<button class="bt" data-a="post">📢 Post to Notice Board</button>':'')+'<button class="bt o" data-a="x" style="background:#fff">Close</button></div>';
+ document.body.appendChild(o);
+ o.onclick=function(ev){var a=ev.target.dataset.a;if(!a)return;ev.stopPropagation();
+  if(a==='x')return o.remove();
+  if(a==='share')return c.toBlob(function(b){var file=new File([b],'birthday-'+p.no+'.jpg',{type:'image/jpeg'});
+   var dl=function(){var l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=file.name;l.click()};
+   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(function(e){if(e.name!=='AbortError')dl()});else dl()},'image/jpeg',.92);
+  var id=Date.parse(today())+Number(p.no);
+  if(N.some(function(n){return n.id===id}))return toast('Already posted today');
+  N.push({id:id,title:'🎂 Happy Birthday '+p.name+'!',body:'Quadrant Catering Services wishes you a very happy birthday.',pri:'normal',exp:today(),bd:{no:p.no,name:p.name,prof:p.prof}});saveN();render();toast('Birthday wish posted')};
+}
+var r=render0;render0=function(){r();if(V!=='dash'&&V!=='edash'&&V!=='notices')return;var mn=document.querySelector('#mn');if(!mn||mn.querySelector('.xbcard'))return;var L=people();if(!L.length)return;
+ var box=document.createElement('div');box.className='pn xbcard';box.style.marginBottom='12px';
+ L.forEach(function(p){var b=document.createElement('button');b.className='bt';b.style.cssText='width:100%;margin:4px 0';b.textContent='🎂 Birthday today: '+p.name+' · View poster';b.onclick=function(ev){ev.stopPropagation();show(p)};box.appendChild(b)});
+ mn.insertAdjacentElement('afterbegin',box)};
+setInterval(function(){
+ if(!ROLE||document.getElementById('wl')||document.querySelector('.xbd'))return;
+ var mine=ROLE==='emp'?D.filter(isBd):[],L=mine.length?mine:people();if(!L.length)return;
+ var k='bd'+today()+ROLE+(ROLE==='emp'?D[0].no:'');try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}
+ render();show(L[0]);
+},2000);
+})();
+</script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
