@@ -1486,11 +1486,40 @@ function sos(){
  return '<div class="chp" style="margin-bottom:12px"><span class="'+(SC==='ae'?'on':'')+'" data-sc="ae">🇦🇪 UAE</span><span class="'+(SC==='np'?'on':'')+'" data-sc="np">🇳🇵 '+['Nepal','नेपाल','नेपाल'][i]+'</span></div>'+
  SOS[SC].map(function(g){return '<h3>'+g[0][i]+'</h3>'+box(g[1].map(function(r){return '<a href="tel:'+r[0]+'" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;text-decoration:none;color:inherit;border-bottom:1px solid #8883"><span><b>'+r[i+1]+'</b><br><span style="color:#d32f2f;font-size:20px;font-weight:700">'+r[0]+'</span></span><span style="flex:none;width:46px;height:46px;border-radius:50%;background:#d32f2f;display:flex;align-items:center;justify-content:center">📞</span></a>'}).join(''))}).join('');
 }
+/* ===== UAE end of service gratuity (Federal Decree-Law 33/2021, Art. 51) ===== */
+function gEsc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function gIso(v){return /^\d{4}-\d\d-\d\d$/.test(v||'')?v:''}
+function gratView(){
+ var emp=ROLE==='emp'?D[0]:null,pick=isA()?'<label style="display:block;margin-bottom:10px"><span>Employee (optional)</span><select id="gemp" style="width:100%"><option value="">— Type the dates yourself —</option>'+D.slice().sort(function(x,y){return x.no-y.no}).map(function(e){return '<option value="'+gEsc(e.no)+'">'+gEsc(e.no+' · '+e.name)+'</option>'}).join('')+'</select></label>':'';
+ var today=new Date().toLocaleDateString('en-CA');
+ return box(pick+inp('Monthly basic salary (AED)','gb','number')+inp('Start date','gs','date',gIso(emp&&emp.join))+inp('End date','ge','date',today)+inp('Unpaid leave days','gu','number','0')+inp('Deductions owed to company (AED)','gd','number','0')+'<button class="bt" id="gcalc" style="width:100%">Calculate</button><div id="gr"></div>')+
+ box('<b>UAE law</b><ul style="margin:8px 0 0 18px;line-height:1.7;font-size:13px"><li>Less than 1 year of service: no gratuity.</li><li>First 5 years: 21 days of basic salary for each year.</li><li>After 5 years: 30 days of basic salary for each extra year.</li><li>Total cannot be more than 2 years of basic salary.</li><li>Unpaid leave days do not count as service.</li><li>Resigning or being terminated gives the same gratuity.</li><li>Final dues must be paid within 14 days of the contract ending.</li></ul><p><small>Estimate for full-time expatriate employees. It does not cover UAE nationals (pension law), DIFC or ADGM, part-time work, or employees in the MOHRE savings scheme. Daily wage is taken as basic ÷ 30. Unused leave, notice pay and unpaid salary are separate.</small></p>');
+}
+function gratCalc(basic,start,end,unpaid,ded){
+ var DAY=864e5,s=Date.parse(start),total=Math.round((Date.parse(end)-s)/DAY)+1,served=Math.max(total-unpaid,0),stop=s+served*DAY,d=new Date(s);
+ var add=function(y,m){return Date.UTC(d.getUTCFullYear()+y,d.getUTCMonth()+(m||0),d.getUTCDate())};
+ var n=0;while(add(n+1)<=stop)n++;
+ var m=0;while(m<11&&add(n,m+1)<=stop)m++;
+ var y=n+(stop-add(n))/(add(n+1)-add(n)),daily=basic/30,ok=n>=1;
+ var first=ok?daily*21*Math.min(y,5):0,after=ok?daily*30*Math.max(y-5,0):0,cap=basic*24,g=Math.min(first+after,cap);
+ return{years:n,months:m,days:Math.round((stop-add(n,m))/DAY),y:y,served:served,daily:daily,ok:ok,first:first,after:after,capped:first+after>cap,cap:cap,gross:g,net:Math.max(g-ded,0),payBy:new Date(Date.parse(end)+14*DAY).toISOString().slice(0,10)};
+}
+function gratShow(){
+ var b=+$('#gb').value,s=$('#gs').value,e=$('#ge').value,u=+$('#gu').value||0,ded=+$('#gd').value||0;
+ if(!(b>0)||!s||!e||e<s||u<0||ded<0)return toast('Enter salary and correct dates');
+ var r=gratCalc(b,s,e,u,ded),m=function(v){return 'AED '+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+ var row=function(k,v){return '<tr><td>'+k+'</td><td style="text-align:right"><b>'+v+'</b></td></tr>'};
+ $('#gr').innerHTML='<h2 style="margin:14px 0 8px">'+m(r.net)+'</h2>'+(r.ok?'':'<p style="color:var(--r)">Less than 1 year of service, so no gratuity is due.</p>')+'<table>'+
+  row('Service',r.years+' years '+r.months+' months '+r.days+' days')+row('Daily basic wage',m(r.daily))+row('First 5 years (21 days a year)',m(r.first))+row('After 5 years (30 days a year)',m(r.after))+
+  (r.capped?row('Limited to 2 years of basic salary',m(r.cap)):'')+row('Gratuity',m(r.gross))+(ded?row('Deductions','− '+m(Math.min(ded,r.gross))):'')+row('Pay by',fd(r.payBy))+'</table>';
+}
+document.addEventListener('change',function(ev){if(ev.target.id!=='gemp')return;var e=D.find(function(x){return String(x.no)===ev.target.value});$('#gs').value=gIso(e&&e.join);$('#gr').innerHTML='';if(e&&!gIso(e.join))toast('No joining date saved for this employee')});
+window.gratCalc=gratCalc;
 function body(){
  if(TOOL==='labour')return box(inp('राहदानी नम्बर / Passport Number','lpp','text')+'<button class="bt" id="lgo" style="width:100%">🔍 जाँच्नुहोस्</button><p><small>यो नम्बर app ले save गर्दैन। बटन थिच्दा नम्बर copy हुन्छ र DoFE को साइट खुल्छ। त्यहाँ Passport Search मा paste गरेर Search थिच्नुहोस्।</small></p>');
  if(TOOL==='visa')return lnk('ICP (Abu Dhabi, Sharjah, Northern Emirates)','https://smartservices.icp.gov.ae','Visa / Emirates ID validity')+lnk('GDRFA Dubai','https://smart.gdrfad.gov.ae','Dubai visa application status')+lnk('MOHRE','https://inquiry.mohre.gov.ae','Work permit and labour contract');
  if(TOOL==='num')return sos();
- if(TOOL==='grat')return box(inp('Monthly basic salary (AED)','gb','number')+inp('Start date','gs','date')+inp('End date','ge','date')+inp('Unpaid leave days','gu','number','0')+'<button class="bt" id="gcalc">Calculate</button><h2 id="gr"></h2><small>Estimate only (Federal Decree-Law 33/2021, full-time private sector). Allowances are not included; lawful deductions may apply.</small>');
+ if(TOOL==='grat')return gratView();
  if(TOOL==='fx')return box(inp('Amount to send (AED)','fa','number','1000')+'<h2 id="fr1">…</h2><small id="fr2"></small>');
  if(TOOL==='rate'){
   if(!RT)return box('Loading…');
@@ -1548,12 +1577,7 @@ document.addEventListener('click',async function(ev){
   if(navigator.clipboard)navigator.clipboard.writeText(pp).then(function(){toast('Copied: '+pp)},function(){});
   window.open('https://foreignjob.dofe.gov.np/','_blank','noopener');return}
  if(t.dataset.sc){SC=t.dataset.sc;render();return}
- if(t.id==='gcalc'){
-  var b=+$('#gb').value,s=$('#gs').value,e=$('#ge').value;
-  if(!b||!s||!e||e<s)return toast('Enter salary and correct dates');
-  var y=((new Date(e)-new Date(s))/864e5+1-(+$('#gu').value||0))/365;
-  var g=y<1?0:Math.min(b/30*(21*Math.min(y,5)+30*Math.max(y-5,0)),b*24);
-  $('#gr').textContent='AED '+g.toLocaleString(undefined,{maximumFractionDigits:2})+' ('+y.toFixed(2)+' years)';return}
+ if(t.id==='gcalc'){gratShow();return}
  if(t.id==='rsave'){
   var r={};EXC.forEach(function(n,i){if(+$('#rr'+i).value)r[n]={rate:+$('#rr'+i).value,fee:+$('#rf'+i).value||0}});
   var d={r:r,date:new Date().toLocaleDateString('en-CA')};
