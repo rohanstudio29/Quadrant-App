@@ -1563,6 +1563,102 @@ document.addEventListener('click',async function(ev){
 },true);
 })();
 </script>
+<style id="fest-css">
+.xlights{position:fixed;left:0;right:0;top:0;height:22px;z-index:9000;pointer-events:none;display:flex;justify-content:space-around;border-top:1px solid #c9a24b88}
+.xlights i{width:5px;height:8px;margin-top:1px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:xtw 2.8s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes xtw{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes xrise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes xshine{to{background-position:-200% 0}}
+.xgold{font:italic 600 34px/1.3 Georgia,'Times New Roman',serif;background:linear-gradient(100deg,#c9a24b 30%,#fff3cc 50%,#c9a24b 70%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:xshine 3.5s linear infinite}
+.xmsg{position:absolute;left:0;right:0;bottom:12%;text-align:center;z-index:6;animation:xrise 1s .8s both}
+.xmsg .xrule{display:flex;align-items:center;justify-content:center;gap:10px;color:#c9a24b;font-size:12px}
+.xrule::before,.xrule::after{content:"";width:70px;height:1px;background:linear-gradient(90deg,transparent,#c9a24b,transparent)}
+.xban{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:14px 20px;border-radius:18px;background:linear-gradient(135deg,#0b3d20,#12713a);border:1px solid #c9a24b99;box-shadow:0 8px 24px #0b3d2033;overflow:hidden;animation:xrise .7s both}
+.xban .xgold{font-size:26px}.xban small{display:block;color:#dcefe3}
+.xban svg{flex:none;width:64px;height:76px}.xban .xem{animation:xtw 3s ease-in-out infinite}
+#xsnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8999;opacity:.7}
+@media (prefers-reduced-motion:reduce){.xlights i,.xgold,.xmsg,.xban,}
+</style>
+<script id="v-fest">
+/* Festival themes: on from 2 days before until the festival ends.
+   Fixed dates repeat every year. Lunar dates for 2027 and 2028 are estimates; check them against the patro and UAE announcements. */
+(function(){
+/* [key, start, end, title, subtitle, emblem, particle]  MM-DD = every year */
+var F=[
+['tamu','12-30','12-30','तमु ल्होछारको शुभकामना','Happy Tamu Lhosar','sun','confetti'],
+['newyear','01-01','01-01','Happy New Year','Wishing our whole team a great year','star','confetti'],
+['maghe','01-15','01-15','माघे संक्रान्तिको शुभकामना','Happy Maghe Sankranti','sun','petal'],
+['lhosar','2027-02-07','2027-02-07','सोनाम ल्होछारको शुभकामना','Happy Sonam Lhosar','sun','confetti'],
+['ramadan','2027-02-08','2027-02-10','Ramadan Kareem','رمضان كريم · रमदानको शुभकामना','moon','spark'],
+['shivaratri','2027-03-06','2027-03-06','महाशिवरात्रीको शुभकामना','Happy Maha Shivaratri','moon','spark'],
+['fitr','2027-03-09','2027-03-11','Eid Al Fitr Mubarak','عيد مبارك · ईद मुबारक','moon','spark'],
+['holi','2027-03-22','2027-03-23','होलीको शुभकामना','Happy Holi','sun','color'],
+['nepalnew','04-14','04-14','नयाँ वर्षको शुभकामना','Happy Nepali New Year','sun','petal'],
+['adha','2027-05-15','2027-05-18','Eid Al Adha Mubarak','عيد أضحى مبارك','moon','spark'],
+['buddha','2027-05-20','2027-05-20','बुद्ध जयन्तीको शुभकामना','Happy Buddha Jayanti','sun','petal'],
+['hijri','2027-06-06','2027-06-06','Happy Hijri New Year','كل عام وأنتم بخير','moon','spark'],
+['mawlid','2027-08-14','2027-08-14','Mawlid Al Nabawi','المولد النبوي الشريف','moon','spark'],
+['teej','2027-09-04','2027-09-04','हरितालिका तीजको शुभकामना','Happy Teej','lamp','petal'],
+['constitution','09-19','09-19','संविधान दिवसको शुभकामना','Nepal Constitution Day','star','confetti'],
+['dashain','2027-10-09','2027-10-14','विजया दशमीको शुभकामना','Happy Dashain','sun','petal'],
+['tihar','2027-10-29','2027-10-31','शुभ दीपावली','Happy Tihar','lamp','spark'],
+['chhath','2027-11-04','2027-11-04','छठ पर्वको शुभकामना','Happy Chhath','sun','petal'],
+['etihad','12-02','12-03','Happy Eid Al Etihad','UAE National Day · عيد الاتحاد','star','uae'],
+['christmas','12-25','12-25','Merry Christmas','Warm wishes to our whole Quadrant family','tree','snow'],
+['lhosar','2028-01-27','2028-01-27','सोनाम ल्होछारको शुभकामना','Happy Sonam Lhosar','sun','confetti'],
+['ramadan','2028-01-28','2028-01-30','Ramadan Kareem','رمضان كريم · रमदानको शुभकामना','moon','spark'],
+['shivaratri','2028-02-23','2028-02-23','महाशिवरात्रीको शुभकामना','Happy Maha Shivaratri','moon','spark'],
+['fitr','2028-02-26','2028-02-28','Eid Al Fitr Mubarak','عيد مبارك · ईद मुबारक','moon','spark'],
+['holi','2028-03-10','2028-03-11','होलीको शुभकामना','Happy Holi','sun','color'],
+['adha','2028-05-04','2028-05-07','Eid Al Adha Mubarak','عيد أضحى مبارك','moon','spark'],
+['buddha','2028-05-08','2028-05-08','बुद्ध जयन्तीको शुभकामना','Happy Buddha Jayanti','sun','petal'],
+['hijri','2028-05-25','2028-05-25','Happy Hijri New Year','كل عام وأنتم بخير','moon','spark'],
+['mawlid','2028-08-03','2028-08-03','Mawlid Al Nabawi','المولد النبوي الشريف','moon','spark'],
+['teej','2028-08-23','2028-08-23','हरितालिका तीजको शुभकामना','Happy Teej','lamp','petal'],
+['dashain','2028-09-26','2028-09-28','विजया दशमीको शुभकामना','Happy Dashain','sun','petal'],
+['tihar','2028-10-17','2028-10-19','शुभ दीपावली','Happy Tihar','lamp','spark'],
+['chhath','2028-10-23','2028-10-23','छठ पर्वको शुभकामना','Happy Chhath','sun','petal']];
+var now=new Date(),day=new Date(now.getFullYear(),now.getMonth(),now.getDate()),pick=null;
+var want=new URLSearchParams(location.search).get('fest');
+F.forEach(function(f){if(want){if(f[0]===want)pick=f;return}
+ [-1,0,1].forEach(function(k){var mk=function(v,y){var a=v.split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):new Date(y,a[0]-1,a[1])};
+  var y=now.getFullYear()+k,s=mk(f[1],y),e=mk(f[2],y);s.setDate(s.getDate()-2);if(!pick&&day>=s&&day<=e)pick=f})});
+if(!pick)return;
+var T=pick[3],S=pick[4];
+var E={tree:'<path fill="#2aa45c" d="M32 12L48 30H41L54 48H45L58 66H6L19 48H10L23 30H16Z"/><path fill="#6b4a1f" d="M28 66v8h8v-8"/><path fill="#ffd98a" d="M32 1l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z"/><circle cx="32" cy="22" r="3" stroke="none" fill="#ffd98a"/><circle cx="25" cy="37" r="3" stroke="none" fill="#ff5a4f"/><circle cx="40" cy="40" r="3" stroke="none" fill="#fff6dc"/><circle cx="21" cy="55" r="3" stroke="none" fill="#fff6dc"/><circle cx="33" cy="51" r="3" stroke="none" fill="#ffd98a"/><circle cx="45" cy="58" r="3" stroke="none" fill="#ff5a4f"/>',
+moon:'<path d="M42 10a30 30 0 1 0 14 46A24 24 0 0 1 42 10z"/><path d="M50 16l2.5 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z"/>',
+lamp:'<path d="M8 46h48c-3 14-13 22-24 22S11 60 8 46z"/><path d="M32 12c10 12 10 20 0 28-10-8-10-16 0-28z"/>',
+sun:'<circle cx="32" cy="38" r="14"/><path d="M32 8v10M32 58v10M2 38h10M52 38h10M11 17l7 7M46 52l7 7M53 17l-7 7M18 52l-7 7"/>',
+star:'<path d="M32 8l8 20 22 2-17 14 5 22-18-12-18 12 5-22L2 30l22-2z"/>'};
+var L=document.createElement('div');L.className='xlights';
+for(var i=0;i<22;i++)L.insertAdjacentHTML('beforeend','<i style="--c:'+['#ffd98a','#fff6dc','#c9a24b'][i%3]+';--d:'+(i%5*.35)+'s"></i>');
+document.body.appendChild(L);
+var intro=document.getElementById('intro');
+if(intro)intro.insertAdjacentHTML('beforeend','<div class="xmsg"><div class="xgold">'+T+'</div><div class="xrule">✦</div></div>');
+var ban='<div class="xban"><div><div class="xgold">'+T+'</div><small>'+S+'</small></div><svg class="xem" viewBox="0 0 64 76" fill="none" stroke="#e8c877" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+E[pick[5]]+'</svg></div>';
+var r0=render0;render0=function(){r0();if(V!=='dash'&&V!=='edash')return;var h=document.querySelector('#mn .hero');if(h&&!document.querySelector('#mn .xban'))h.insertAdjacentHTML('afterend',ban)};
+if(pick[0]==='christmas'){
+ var HAT='<svg class="xtopi" viewBox="0 0 200 130" aria-hidden="true"><path d="M28 98C45 20 110-12 162 22c30 20 38 50 34 76-18-40-42-46-60-38l26 40z" fill="#c4141f"/><rect x="14" y="88" width="172" height="34" rx="17" fill="#fdfdf8"/><circle cx="182" cy="96" r="17" fill="#fdfdf8"/></svg>';
+ var r1=render0;render0=function(){r1();var im=document.querySelector('#mn .hero img');if(im&&!document.querySelector('#mn .xtopi')){var sp=document.createElement('span');sp.style.cssText='position:relative;display:inline-block;flex:none;line-height:0';im.parentNode.insertBefore(sp,im);sp.appendChild(im);sp.insertAdjacentHTML('beforeend',HAT);sp.lastChild.setAttribute('style','position:absolute!important;left:-14%!important;top:-24%!important;width:68%!important;height:auto!important;margin:0!important;transform:rotate(-20deg);pointer-events:none;z-index:2;animation:none!important')}};
+ var seen;try{seen=sessionStorage.getItem('xv')}catch(e){}
+ if(!seen&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:20000;background:#062a1a;transition:opacity .6s';
+  o.innerHTML='<video src="./christmas-intro.mp4" muted autoplay playsinline preload="auto" style="width:100%;height:100%;object-fit:contain"></video><button type="button" style="position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:8px 18px;border-radius:20px;border:1px solid #c9a24b;background:#0006;color:#fff;font-weight:700">Skip ›</button>';
+  document.body.appendChild(o);var v=o.querySelector('video'),done=function(){try{sessionStorage.setItem('xv','1')}catch(e){}o.style.opacity=0;setTimeout(function(){o.remove()},600)};
+  v.muted=true;v.onended=done;v.onerror=done;o.querySelector('button').onclick=done;var pr=v.play();if(pr)pr.catch(done);setTimeout(done,9000);
+ }
+}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var P={snow:['#ffffff'],spark:['#ffd98a','#fff6dc'],petal:['#f4a62a','#e8743b','#f7c948'],color:['#e83e8c','#2bb3ff','#ffd43b','#40c057'],confetti:['#c9a24b','#1e9a4f','#d6362f'],uae:['#00843d','#ef3340','#ffffff','#222222']}[pick[6]];
+var c=document.createElement('canvas');c.id='xsnow';document.body.appendChild(c);var x=c.getContext('2d'),Q=[];
+function size(){c.width=innerWidth;c.height=innerHeight}size();addEventListener('resize',size);
+for(var k=0;k<24;k++)Q.push({x:Math.random(),y:Math.random(),r:1+Math.random()*2.2,s:.0004+Math.random()*.0008,p:Math.random()*6,c:P[k%P.length]});
+var up=pick[6]==='spark';
+(function draw(){x.clearRect(0,0,c.width,c.height);Q.forEach(function(q){q.y+=up?-q.s:q.s;q.p+=.012;if(q.y>1.02)q.y=-.02;if(q.y<-.02)q.y=1.02;
+ x.fillStyle=q.c;x.shadowColor=q.c;x.shadowBlur=up?10:3;x.beginPath();var X=q.x*c.width+Math.sin(q.p)*12,Y=q.y*c.height;
+ if(pick[6]==='petal'||pick[6]==='confetti'||pick[6]==='uae')x.ellipse(X,Y,q.r*1.8,q.r*.9,q.p,0,7);else x.arc(X,Y,q.r,0,7);x.fill()});requestAnimationFrame(draw)})();
+})();
+</script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
