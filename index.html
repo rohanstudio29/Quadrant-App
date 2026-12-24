@@ -471,15 +471,62 @@ window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||!t.
  if(t.dataset.no){const e=D.find(x=>String(x.no)===t.dataset.no),old=e[t.dataset.k];e[t.dataset.k]=t.value;
   try{await sb('/rest/v1/employees?emp_no=eq.'+Number(e.no),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({data:e})});toast('Saved')}catch(x){e[t.dataset.k]=old;toast('⚠️ Save failed: '+x.message);render()}}
 },true);
+// ===== IMPORT CSV (same columns as Export CSV) =====
+const ciSpec=()=>{const a=[['Emp','no'],['Name','']];
+ if(V==='alerts')return a.concat([['Document','doc'],['Expiry','exp'],['Status','']]);
+ if(V==='ex')return a.concat([['Position','prof'],['Emirates ID','eid'],['Mobile','mob'],['Cancel date','ex'],['Reason','exr']]);
+ const x=SEC.find(c=>c[0]===V);if(!x)return a;
+ x[4].forEach(c=>a.push([c[0],c[1]]));if(x[5])a.push(['Status','']);
+ if(TRID.includes(V))a.push(['Training Status',V+'St'],['Trained By',V+'By']);return a};
+async function ciRun(file){
+ const {pd,csv,nrm}=window.ciLib;
+ const rows=csv(await file.text());if(rows.length<2)return toast('The file has no rows');
+ const left=ciSpec(),keys=rows[0].map(h=>{const i=left.findIndex(c=>nrm(c[0])===nrm(h));return i<0?'':left.splice(i,1)[0][1]});
+ if(!keys.includes('no'))return toast('The file needs the "Emp" column. Export CSV from this page first.');
+ const dates=new Set(EMP_FIELDS.filter(f=>f[2]==='date').map(f=>f[0]).concat('ex','exp'));
+ const us=rows.slice(1).some(r=>r.some(c=>{const m=String(c).trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{2,4}$/);return m&&+m[2]>12}));
+ const changed=new Map(),sample=[],bad=[];
+ rows.slice(1).forEach((r,ri)=>{
+  const get=k=>String(r[keys.indexOf(k)]||'').trim(),no=get('no'),e=find(no);
+  if(!e){bad.push('Row '+(ri+2)+': Emp '+no+' not found');return}
+  keys.forEach((k,i)=>{let v=String(r[i]||'').trim();if(!k||k==='no'||k==='doc'||!v||v==='—')return;
+   if(k==='exp'){const d=DOCS.find(x=>nrm(x[0])===nrm(get('doc')));if(!d)return;k=d[1]}
+   if(dates.has(k)||k==='exp'){let t=v;if(us)t=t.replace(/^(\d{1,2})\/(\d{1,2})\//,'$2/$1/');const d=pd(t);if(!d){bad.push('Emp '+no+': bad date '+v);return}v=d}
+   else if(/^\d(\.\d+)?E\+\d+$/i.test(v)){bad.push('Emp '+no+': Excel broke the number '+v);return}
+   else if(/St$/.test(k)&&k.length<7){const m=Object.keys(TRS).find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown status '+v);return}v=m}
+   const cur=changed.get(e)||{};if(v===String((k in cur?cur[k]:e[k])||''))return;
+   cur[k]=v;changed.set(e,cur);if(sample.length<6)sample.push('Emp '+no+' '+k+': '+(e[k]||'(blank)')+' → '+v)})});
+ const note=bad.length?'\n\nSkipped '+bad.length+':\n'+bad.slice(0,5).join('\n'):'';
+ if(!changed.size)return alert('No changes found.'+note);
+ if(!confirm('Update '+changed.size+' employees?\n\n'+sample.join('\n')+note))return;
+ const list=[...changed].map(([e,c])=>Object.assign({},e,c));
+ try{await sb('/rest/v1/employees?on_conflict=emp_no',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(list.map(e=>({emp_no:Number(e.no),data:e})))})}catch(x){return toast('⚠️ Import failed: '+x.message)}
+ changed.forEach((c,e)=>Object.assign(e,c));render();toast(changed.size+' employees updated')
+}
+window.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[data-cimp]')))return;e.stopPropagation();if(!isA())return;
+ const f=document.createElement('input');f.type='file';f.accept='.csv,text/csv';f.onchange=()=>{if(f.files[0])ciRun(f.files[0]).catch(x=>toast('⚠️ Could not read the file: '+x.message))};f.click()},true);
 const TRSEL=new Set();let TRV='',TRBS='',TRBB='';
 const trCount=()=>{const c=document.getElementById('trn');if(c)c.textContent=TRSEL.size+' selected'};
 const trNames=()=>[...new Set([...TRC,...D.flatMap(e=>[e.fsBy,e.picBy,e.fireBy,e.faBy])].filter(Boolean))].sort();
-const trChipHtml=()=>'<b>Companies:</b>'+(trNames().map(n=>`<button type="button" class="bt o" data-trc data-co="${trE(n)}">${trE(n)}</button>`).join('')||'<span>No company added yet. Use Trained by → + Add company</span>');
+const trChipHtml=()=>'<b>Companies:</b>'+(trNames().map(n=>`<span style="display:inline-flex;gap:3px;margin-right:8px"><button type="button" class="bt o" data-trc data-co="${trE(n)}">${trE(n)}</button><button type="button" class="bt o" data-trc data-ced="${trE(n)}" title="Edit name">✎</button><button type="button" class="bt o" data-trc data-crm="${trE(n)}" title="Delete" style="color:#d6362f">✕</button></span>`).join('')||'<span>No company added yet. Use Trained by → + Add company</span>');
 function trChips(){const c=document.getElementById('trch');if(c)c.innerHTML=trChipHtml()}
+async function trChange(old,neu){
+ await trLoad();
+ const keys=['fsBy','picBy','fireBy','faBy'],all=D.concat(typeof X==='undefined'?[]:X),hit=all.filter(e=>keys.some(k=>e[k]===old));
+ const list=hit.map(e=>{const c=Object.assign({},e);keys.forEach(k=>{if(c[k]===old)c[k]=neu});return c});
+ const names=[...new Set(TRC.map(n=>n===old?neu:n).filter(Boolean))];
+ try{
+  if(list.length)await sb('/rest/v1/employees?on_conflict=emp_no',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(list.map(e=>({emp_no:Number(e.no),data:e})))});
+  await sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'trainers',data:{list:names}}])});
+ }catch(x){return toast('⚠️ Save failed: '+x.message)}
+ hit.forEach((e,i)=>Object.assign(e,list[i]));TRC=names;if(TRBB===old)TRBB=neu;render();toast(neu?'Company renamed':'Company deleted')
+}
 function trBar(id){if(TRV!==id){TRV=id;TRSEL.clear();TRBS=TRBB=''}
  return `<div class="pn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px"><label style="font-weight:700;cursor:pointer" data-trc><input type="checkbox" id="trall"> Select all</label><b id="trn">${TRSEL.size} selected</b><span>Status ${trSel('','st',TRBS,'id="trbs"')}</span><span>Trained by ${trSel('','by',TRBB,'id="trbb"')}</span><button class="bt" id="trgo">Apply to selected</button><div id="trch" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${trChipHtml()}</div></div>`}
 window.addEventListener('click',async ev=>{const c=ev.target.closest&&ev.target.closest('[data-trc],#trgo');if(!c)return;ev.stopPropagation();if(!isA())return;
  const t=ev.target;
+ if(c.dataset.ced){const o=c.dataset.ced,n=(prompt('New company name',o)||'').trim();if(n&&n!==o&&n!=='__add')await trChange(o,n);return}
+ if(c.dataset.crm){const o=c.dataset.crm;if(confirm('Delete "'+o+'"? It will also be removed from Trained by for every employee who has it.'))await trChange(o,'');return}
  if(c.dataset.co){TRBB=c.dataset.co;const x=document.getElementById('trbb');if(x)x.value=TRBB;return}
  if(t.id==='trall'){document.querySelectorAll('.trck').forEach(x=>{x.checked=t.checked;t.checked?TRSEL.add(x.value):TRSEL.delete(x.value)});trCount();return}
  if(t.classList.contains('trck')){t.checked?TRSEL.add(t.value):TRSEL.delete(t.value);trCount();return}
@@ -499,7 +546,7 @@ function sec(id){if(TRID.includes(id)&&!TRC.length&&isA()&&!TRL){TRL=1;trLoad().
 let L=D.filter(e=>(!sk||e[sk]||id==='lcard')&&(!q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q)));
 if(sk){L=L.map(e=>({e,d:days(e[sk])})).sort((a,b)=>(a.d??9e9)-(b.d??9e9));if(SF==='exp')L=L.filter(x=>x.d!==null&&x.d<0);if(SF==='60')L=L.filter(x=>x.d!==null&&x.d>=0&&x.d<=60);if(SF==='ok')L=L.filter(x=>x.d>60)}else L=L.map(e=>({e}));
 CSV=[['Emp','Name',...cols.map(c=>c[0]),...(sk?['Status']:[]),...(TRID.includes(id)?['Training Status','Trained By']:[])],...L.map(x=>[x.e.no,x.e.name,...cols.map(c=>x.e[c[1]]||''),...(sk?[stt(x.e[sk])[1]]:[]),...(TRID.includes(id)?[x.e[id+'St']||'',x.e[id+'By']||'']:[])])];const cell=(e,c)=>c[2]===1?fd(e[c[1]]):c[2]===2?(e[c[1]]?`<a href="https://wa.me/${e[c[1]].replace(/\D/g,'')}" target="_blank" onclick="event.stopPropagation()" style="color:var(--g);font-weight:700">💬 ${e[c[1]]}</a>`:'—'):(e[c[1]]||'—');
-return`<div class="sh"><button class="bk2" data-s="dash">←</button><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><div><h1>${s[1]}</h1><div class="sub" style="margin:0">${L.length} employees</div></div></div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="${Q}"><button class="bt o" id="csv">⬇ Export CSV</button></div>${sk?`<div class="chp">${[['all','All'],['exp','Expired'],['60','Due ≤ 60 days'],['ok','Valid']].map(([k,l])=>`<span class="${SF===k?'on':''}" data-f="${k}">${l}</span>`).join('')}</div>`:''}
+return`<div class="sh"><button class="bk2" data-s="dash">←</button><div class="ic" style="background:${tint(s[3])}">${s[2]}</div><div><h1>${s[1]}</h1><div class="sub" style="margin:0">${L.length} employees</div></div></div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="${Q}"><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div>${sk?`<div class="chp">${[['all','All'],['exp','Expired'],['60','Due ≤ 60 days'],['ok','Valid']].map(([k,l])=>`<span class="${SF===k?'on':''}" data-f="${k}">${l}</span>`).join('')}</div>`:''}
 ${TRID.includes(id)&&isA()?trBar(id):''}<div class="pn"><table><tr>${TRID.includes(id)&&isA()?'<th>✓</th>':''}<th>Emp</th><th>Name</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${sk?'<th>Status</th>':''}${TRID.includes(id)?'<th>Training Status</th><th>Trained By</th>':''}</tr>${L.map(x=>`<tr data-e="${x.e.no}">${TRID.includes(id)&&isA()?`<td data-trc><label data-trc style="display:block;padding:6px;cursor:pointer"><input type="checkbox" class="trck" value="${x.e.no}" ${TRSEL.has(String(x.e.no))?'checked':''} style="width:18px;height:18px"></label></td>`:''}<td>${x.e.no}</td><td><b>${x.e.name}</b><br><small style="color:var(--m)">${x.e.prof||''}</small></td>${cols.map(c=>`<td>${cell(x.e,c)}</td>`).join('')}${sk?`<td>${bd(x.e[sk])}</td>`:''}${TRID.includes(id)?['st','by'].map(t=>{const k=id+(t==='st'?'St':'By');return`<td>${isA()?trSel(k,t,x.e[k],`data-no="${x.e.no}" data-k="${k}"`):(t==='st'?trBadge(x.e[k]):trE(x.e[k]||'—'))}</td>`}).join(''):''}</tr>`).join('')||'<tr><td colspan=9>Nothing found</td></tr>'}</table></div>`}
 
 
@@ -557,7 +604,7 @@ function staff(){const q=Q.toLowerCase(),L=D.filter(e=>!q||[e.name,e.no,e.eid,e.
 return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Employees</h1></div><div class="sub">${L.length} of ${D.length} · tap a card to open profile, documents & photos</div><div class="tb"><input class="s" id="q" placeholder="Search name, emp no, Emirates ID, mobile…" value="${Q}"><button class="bt" id="addEmployee">＋ Add Employee</button></div><div class="gr">${L.map(e=>`<div class="cd" data-e="${e.no}"><div class="av" ${avt(e)}</div><div><b>${e.name}</b><small>#${e.no} · ${e.prof||''}</small>${bd(e.vexp)}</div></div>`).join('')}</div>`}
 let AF={k:'',r:'due'};
 function alertsV(){let A=alerts();if(AF.k)A=A.filter(x=>x.k===AF.k);A=A.filter(x=>AF.r==='exp'?x.d<0:AF.r==='all'?true:AF.r==='due'?due(x.k,x.d):x.d<=+AF.r);CSV=[['Emp','Name','Document','Expiry','Status'],...A.map(x=>[x.e.no,x.e.name,x.n,x.v,stt(x.v)[1]])];
-return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Expiry Alerts</h1></div><div class="sub">Visa, labour card, passport, ILOE, OHC and medical insurance</div><div class="tb"><select id="ak"><option value="">All documents</option>${DOCS.map(([n,k])=>`<option value="${k}" ${AF.k===k?'selected':''}>${n}</option>`).join('')}</select><select id="ar">${[['due','Notification period (per document)'],['exp','Expired only'],['30','≤ 30 days'],['60','≤ 60 days'],['90','≤ 90 days'],['all','Everything']].map(([v,t])=>`<option value="${v}" ${AF.r===v?'selected':''}>${t}</option>`).join('')}</select><button class="bt o" id="csv">⬇ Export CSV</button></div><div class="pn">${tbl(A)}</div>`}
+return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Expiry Alerts</h1></div><div class="sub">Visa, labour card, passport, ILOE, OHC and medical insurance</div><div class="tb"><select id="ak"><option value="">All documents</option>${DOCS.map(([n,k])=>`<option value="${k}" ${AF.k===k?'selected':''}>${n}</option>`).join('')}</select><select id="ar">${[['due','Notification period (per document)'],['exp','Expired only'],['30','≤ 30 days'],['60','≤ 60 days'],['90','≤ 90 days'],['all','Everything']].map(([v,t])=>`<option value="${v}" ${AF.r===v?'selected':''}>${t}</option>`).join('')}</select><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div><div class="pn">${tbl(A)}</div>`}
 function render0(){document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('on',n.dataset.v===V||(ROLE==='emp'&&n.dataset.v==='edash'&&EIDS.includes(V))||(ROLE==='admin'&&n.dataset.v==='dash'&&!['dash','staff','alerts','notices','settings','about'].includes(V))));if(ROLE==='emp'){if(!['edash','me','about','settings','notices',...EIDS].includes(V))V='edash';if(V==='me'){prof(USER.no);return}$('#mn').innerHTML=V==='edash'?edash():V==='notices'?(()=>{const h=noticesEmp();markRead();return h})():V==='about'?aboutV():V==='settings'?setV():esec(V);return}$('#mn').innerHTML=V==='notices'?noticesAdmin():V==='vault'?vaultV():V==='about'?aboutV():V==='settings'?setV():V==='dash'?dash():V==='staff'?staff():V==='alerts'?alertsV():sec(V);const q=$('#q');if(q){q.focus();q.setSelectionRange(Q.length,Q.length)}}
 
 // Admin employee editor: all profile fields and document expiry dates.
@@ -1344,7 +1391,7 @@ var xn=nav;nav=function(){xn();if(ROLE!=='admin')return;var a=document.querySele
 function exView(){
  var q=Q.toLowerCase(),L=X.filter(function(e){return !q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q)});
  CSV=[['Emp','Name','Position','Emirates ID','Mobile','Cancel date','Reason']].concat(L.map(function(e){return[e.no,e.name,e.prof||'',e.eid||'',e.mob||'',e.ex||'',e.exr||'']}));
- return '<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Ex Employees</h1></div><div class="sub">'+L.length+' cancelled</div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="'+xs(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button></div><div class="pn"><table><tr><th>Emp</th><th>Name</th><th>Emirates ID</th><th>Cancel date</th><th>Reason</th><th></th></tr>'+
+ return '<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Ex Employees</h1></div><div class="sub">'+L.length+' cancelled</div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="'+xs(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div><div class="pn"><table><tr><th>Emp</th><th>Name</th><th>Emirates ID</th><th>Cancel date</th><th>Reason</th><th></th></tr>'+
  (L.map(function(e){return '<tr data-e="'+xs(e.no)+'"><td>'+xs(e.no)+'</td><td><b>'+xs(e.name)+'</b><br><small>'+xs(e.prof)+'</small></td><td>'+xs(e.eid||'—')+'</td><td>'+(e.ex?fd(e.ex):'—')+'</td><td>'+xs(e.exr||'—')+'</td><td><button class="bt o" data-restore="'+xs(e.no)+'">↩ Restore</button></td></tr>'}).join('')||'<tr><td colspan="6">No ex employees</td></tr>')+'</table></div>';
 }
 var x0=render0;render0=function(){
@@ -2379,6 +2426,7 @@ function csvParse(t){
  if(cur!==''||row.length){row.push(cur);rows.push(row)}
  return rows.filter(function(r){return r.some(function(c){return String(c).trim()!==''})});
 }
+window.ciLib={pd:pd,csv:csvParse,nrm:nrm};
 function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 document.addEventListener('click',function(e){
  var t=e.target.closest&&e.target.closest('button');if(!t)return;
