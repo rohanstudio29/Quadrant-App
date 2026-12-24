@@ -1624,6 +1624,7 @@ F.forEach(function(f){if(want){if(f[0]===want)pick=f;return}
  [-1,0,1].forEach(function(k){var mk=function(v,y){var a=v.split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):new Date(y,a[0]-1,a[1])};
   var y=now.getFullYear()+k,s=mk(f[1],y),e=mk(f[2],y);s.setDate(s.getDate()-2);if(!pick&&day>=s&&day<=e)pick=f})});
 if(!pick)return;
+window.FEST=pick;
 var T=pick[3],S=pick[4];
 var E={tree:'<path fill="#2aa45c" d="M32 12L48 30H41L54 48H45L58 66H6L19 48H10L23 30H16Z"/><path fill="#6b4a1f" d="M28 66v8h8v-8"/><path fill="#ffd98a" d="M32 1l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z"/><circle cx="32" cy="22" r="3" stroke="none" fill="#ffd98a"/><circle cx="25" cy="37" r="3" stroke="none" fill="#ff5a4f"/><circle cx="40" cy="40" r="3" stroke="none" fill="#fff6dc"/><circle cx="21" cy="55" r="3" stroke="none" fill="#fff6dc"/><circle cx="33" cy="51" r="3" stroke="none" fill="#ffd98a"/><circle cx="45" cy="58" r="3" stroke="none" fill="#ff5a4f"/>',
 moon:'<path d="M42 10a30 30 0 1 0 14 46A24 24 0 0 1 42 10z"/><path d="M50 16l2.5 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z"/>',
@@ -1657,6 +1658,43 @@ var up=pick[6]==='spark';
 (function draw(){x.clearRect(0,0,c.width,c.height);Q.forEach(function(q){q.y+=up?-q.s:q.s;q.p+=.012;if(q.y>1.02)q.y=-.02;if(q.y<-.02)q.y=1.02;
  x.fillStyle=q.c;x.shadowColor=q.c;x.shadowBlur=up?10:3;x.beginPath();var X=q.x*c.width+Math.sin(q.p)*12,Y=q.y*c.height;
  if(pick[6]==='petal'||pick[6]==='confetti'||pick[6]==='uae')x.ellipse(X,Y,q.r*1.8,q.r*.9,q.p,0,7);else x.arc(X,Y,q.r,0,7);x.fill()});requestAnimationFrame(draw)})();
+})();
+</script>
+<style id="fest2-css">
+.xstrip{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;padding:8px 14px;border-radius:14px;background:linear-gradient(135deg,#0b3d20,#12713a);border:1px solid #c9a24b99;color:#f4dc9a;font-weight:700;text-align:center;animation:xrise .6s both}
+.xstrip span{display:inline-block;font-size:20px;animation:xbob 2.2s ease-in-out infinite}
+.xacc{position:absolute;left:-10px;top:-14px;font-size:28px;line-height:1;pointer-events:none;z-index:2;animation:xbob 2.2s ease-in-out infinite}
+.xgift{position:fixed;right:22px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:45;width:50px;height:50px;border-radius:50%;border:2px solid #c9a24b;background:#0b3d20;font-size:24px;cursor:pointer;animation:xbob 1.6s ease-in-out infinite}
+.xfly{position:fixed;left:50%;top:50%;z-index:19001;font-size:28px;pointer-events:none;transition:transform 1.6s cubic-bezier(.15,.8,.3,1),opacity 1.6s}
+.xpop{position:fixed;inset:0;z-index:19000;background:#000a;display:flex;align-items:center;justify-content:center;padding:24px}
+.xpop div{max-width:340px;text-align:center;background:linear-gradient(160deg,#0b3d20,#12713a);border:2px solid #c9a24b;border-radius:24px;padding:28px 22px;color:#fff;animation:xrise .5s both}
+.xpop b{display:block;font-size:23px;color:#f4dc9a;margin:10px 0}
+.xpop button{margin-top:16px;padding:10px 26px;border-radius:22px;border:0;background:#c9a24b;color:#12240f;font-weight:700}
+@keyframes xbob{50%{transform:translateY(-5px) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.xstrip,.xstrip span,.xacc,.xgift{animation:none!important}}
+</style>
+<script id="v-fest2">
+/* per-festival accessory, section strip and surprise */
+(function(){
+var f=window.FEST;if(!f)return;
+/* key: [accessory, surprise icons, surprise message] */
+var M={christmas:['','🎁 🎄 ⭐ 🔔 🍬','Santa brings you health, joy and peace.'],newyear:['🥳','🎉 🎊 ✨ 🥂','May the new year bring you success.'],
+tamu:['🎊','🎊 🏔️ ✨','तमु ल्होछारको धेरै धेरै शुभकामना।'],lhosar:['🎊','🎊 🏔️ 🧧','सोनाम ल्होछारको धेरै शुभकामना।'],maghe:['🍠','🍠 🌞 🍯','घिउ, चाकु, तिलको लड्डुसँगै माघे संक्रान्तिको शुभकामना।'],
+shivaratri:['🔱','🔱 🌙 🕉️','भगवान शिवको आशीर्वाद रहोस्।'],holi:['🎨','🎨 💦 🔴 🟡 🟢 🔵','रंगीन र खुशीले भरिएको होली!'],nepalnew:['🌺','🌺 🌸 🎉','नयाँ वर्षमा नयाँ खुशी र सफलता मिलोस्।'],
+buddha:['🪷','🪷 ☮️ ✨','शान्ति र करुणा सधैं रहोस्।'],teej:['🌺','🌺 💃 🥁','तीजको रमझम र खुशी रहोस्।'],constitution:['🇳🇵','🇳🇵 🎉','संविधान दिवसको शुभकामना।'],
+dashain:['🌾','🪁 🌾 🔴 🙏','आयु, आरोग्य र सम्पत्तिको आशीर्वाद मिलोस्।'],tihar:['🏵️','🪔 🏵️ ✨ 🎆','दीपावलीको उज्यालोले घर आँगन झलमल होस्।'],chhath:['🌅','🌅 🍌 🪔','छठी मैयाको कृपा रहोस्।'],
+ramadan:['🌙','🌙 🏮 ✨ 🌴','Ramadan Kareem. May this month bring peace.'],fitr:['🌙','🌙 🏮 🎁 🍬','Eid Mubarak! Joy to you and your family.'],adha:['🌙','🌙 🕌 ✨','Eid Al Adha Mubarak to you and your family.'],
+hijri:['🌙','🌙 ✨','Wishing you a blessed new Hijri year.'],mawlid:['🕌','🕌 🌙 ✨','Peace and blessings to you and your family.'],etihad:['🇦🇪','🇦🇪 🎆 🎉','Happy National Day, UAE!']};
+var m=M[f[0]]||['✨','✨','Best wishes!'],ic=m[1].split(' '),g=document.createElement('button');
+g.type='button';g.className='xgift';g.textContent=f[0]==='christmas'?'🎁':ic[0]==='🌙'?'🏮':ic[0];g.setAttribute('aria-label','Festival surprise');document.body.appendChild(g);
+g.onclick=function(){
+ var o=document.createElement('div');o.className='xpop';o.innerHTML='<div><span style="font-size:52px">'+g.textContent+'</span><b>'+f[3]+'</b><span>'+m[2]+'</span><br><button type="button">Thank you</button></div>';document.body.appendChild(o);o.querySelector('button').onclick=function(){o.remove()};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(var i=0;i<34;i++)(function(i){var e=document.createElement('span');e.className='xfly';e.textContent=ic[i%ic.length];document.body.appendChild(e);var a=Math.random()*6.28,d=120+Math.random()*innerHeight*.45;
+  setTimeout(function(){e.style.transform='translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) rotate('+(Math.random()*360)+'deg)';e.style.opacity=0},30);setTimeout(function(){e.remove()},1800)})(i)};
+var r=render0;render0=function(){r();var mn=document.querySelector('#mn');if(!mn)return;
+ if(V==='dash'||V==='edash'){var im=mn.querySelector('.hero img');if(im&&m[0]&&!mn.querySelector('.xacc')){var w=document.createElement('span');w.style.cssText='position:relative;display:inline-block;flex:none;line-height:0';im.parentNode.insertBefore(w,im);w.appendChild(im);w.insertAdjacentHTML('beforeend','<span class="xacc">'+m[0]+'</span>')}return}
+ if(!mn.querySelector('.xstrip')){var s='<div class="xstrip"><span>'+(m[0]||'🎅')+'</span><div>'+f[3]+'</div><span>'+(f[0]==='christmas'?'🎄':ic[1]||ic[0])+'</span></div>',h=mn.querySelector('.sh');h?h.insertAdjacentHTML('afterend',s):mn.insertAdjacentHTML('afterbegin',s)}};
 })();
 </script>
 </body></html><style id="v5">
