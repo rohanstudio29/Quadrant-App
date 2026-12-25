@@ -377,7 +377,7 @@ function saveStaffRecords(){if(!isA())return;sb('/rest/v1/employees?on_conflict=
 const DOCS=[['Visa / EID','vexp'],['Labour Card','lcE'],['Passport','ppexp'],['ILOE','iloeE'],['OHC Card','ohc'],['Medical Ins.','mE'],['Group Life','lifeE'],['Workmen Comp','wcE'],['Driving Licence','lic'],['Food Safety','fs'],['PIC Training','pic'],['First Aid','fa'],['Fire Safety','fire'],['Chemical Handling','chem']];
 /* notify only when this many days (or fewer) are left. Expired documents are always shown. */
 const TH={ppexp:300,vexp:30,lcE:15,lic:30,ohc:15,fs:30,pic:30,fa:30,fire:30,chem:30,iloeE:15,mE:30,lifeE:30,wcE:30};
-const due=(k,d)=>d!==null&&d!==undefined&&d<=(TH[k]!==undefined?TH[k]:60);
+const due=(k,d)=>d!==null&&d!==undefined&&d<0; /* notify for expired only */
 const SL=[['photo','Employee Photo','👤'],['eid','Emirates ID (Scan Copy)','🪪'],['lcd','Labour Card Copy','💳'],['visa','Visa Copy','🛂'],['pp','Passport Copy','📘'],['ohc','OHC Medical Report','🩺'],['mdoc','Group Medical Card','🏥'],['ldoc','Group Life Policy','❤️'],['wdoc','Workmen Comp Cover','🦺'],['idoc','ILOE Certificate','📋'],['fsdoc','Food Safety Certificate','🍽️'],['pdoc','PIC Certificate','🎓'],['frdoc','Fire Safety Certificate','🔥'],['fadoc','First Aid Certificate','⛑️'],['chdoc','Chemical Handling Certificate','🧪'],['licdoc','Driving Licence','🚗'],['ctr','Labour Contract','📝'],['oth','Other Document','📎']];
 let V='dash',Q='',cache={};
 const iso=s=>/^\d{4}-\d\d-\d\d$/.test(s||''),fd=s=>iso(s)?new Date(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):(s||'—');
@@ -613,7 +613,7 @@ function staff(){const q=Q.toLowerCase(),L=D.filter(e=>!q||[e.name,e.no,e.eid,e.
 return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Employees</h1></div><div class="sub">${L.length} of ${D.length} · tap a card to open profile, documents & photos</div><div class="tb"><input class="s" id="q" placeholder="Search name, emp no, Emirates ID, mobile…" value="${Q}"><button class="bt" id="addEmployee">＋ Add Employee</button></div><div class="gr">${L.map(e=>`<div class="cd" data-e="${e.no}"><div class="av" ${avt(e)}</div><div><b>${e.name}</b><small>#${e.no} · ${e.prof||''}</small>${bd(e.vexp)}</div></div>`).join('')}</div>`}
 let AF={k:'',r:'due'};
 function alertsV(){let A=alerts();if(AF.k)A=A.filter(x=>x.k===AF.k);A=A.filter(x=>AF.r==='exp'?x.d<0:AF.r==='all'?true:AF.r==='due'?due(x.k,x.d):x.d<=+AF.r);CSV=[['Emp','Name','Document','Expiry','Status'],...A.map(x=>[x.e.no,x.e.name,x.n,x.v,stt(x.v)[1]])];
-return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Expiry Alerts</h1></div><div class="sub">Visa, labour card, passport, ILOE, OHC and medical insurance</div><div class="tb"><select id="ak"><option value="">All documents</option>${DOCS.map(([n,k])=>`<option value="${k}" ${AF.k===k?'selected':''}>${n}</option>`).join('')}</select><select id="ar">${[['due','Notification period (per document)'],['exp','Expired only'],['30','≤ 30 days'],['60','≤ 60 days'],['90','≤ 90 days'],['all','Everything']].map(([v,t])=>`<option value="${v}" ${AF.r===v?'selected':''}>${t}</option>`).join('')}</select><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div><div class="pn">${tbl(A)}</div>`}
+return`<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Expiry Alerts</h1></div><div class="sub">Visa, labour card, passport, ILOE, OHC and medical insurance</div><div class="tb"><select id="ak"><option value="">All documents</option>${DOCS.map(([n,k])=>`<option value="${k}" ${AF.k===k?'selected':''}>${n}</option>`).join('')}</select><select id="ar">${[['due','Notifications (expired only)'],['exp','Expired only'],['30','≤ 30 days'],['60','≤ 60 days'],['90','≤ 90 days'],['all','Everything']].map(([v,t])=>`<option value="${v}" ${AF.r===v?'selected':''}>${t}</option>`).join('')}</select><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div><div class="pn">${tbl(A)}</div>`}
 function render0(){document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('on',n.dataset.v===V||(ROLE==='emp'&&n.dataset.v==='edash'&&EIDS.includes(V))||(ROLE==='admin'&&n.dataset.v==='dash'&&!['dash','staff','alerts','notices','settings','about'].includes(V))));if(ROLE==='emp'){if(!['edash','me','about','settings','notices',...EIDS].includes(V))V='edash';if(V==='me'){prof(USER.no);return}$('#mn').innerHTML=V==='edash'?edash():V==='notices'?(()=>{const h=noticesEmp();markRead();return h})():V==='about'?aboutV():V==='settings'?setV():esec(V);return}$('#mn').innerHTML=V==='notices'?noticesAdmin():V==='vault'?vaultV():V==='about'?aboutV():V==='settings'?setV():V==='dash'?dash():V==='staff'?staff():V==='alerts'?alertsV():sec(V);const q=$('#q');if(q){q.focus();q.setSelectionRange(Q.length,Q.length)}}
 
 // Admin employee editor: all profile fields and document expiry dates.
@@ -2219,24 +2219,38 @@ function doc(title,body,css){
  var d=f.contentDocument;d.open();d.write('<!doctype html><meta charset="utf-8"><title>Quadrant - '+esc(title)+'</title><style>'+CSS+(css||'')+'</style><div class="hd"><img src="'+LOGO+'"><div><b>Quadrant Catering Services LLC</b>Staff Manager</div><div class="r">Printed on<br>'+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+'</div></div>'+body);d.close();
  var imgs=[].slice.call(d.images);
  Promise.all(imgs.map(function(i){return i.decode?i.decode().catch(function(){}):0})).then(function(){setTimeout(function(){f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){f.remove()},60000)},300)})}
-var MODES={all:'All shown',both:'Expired + within 30 days',exp:'Expired only',soon:'Within 30 days only',sel:'Ticked employees only'};
+var MODES={all:'All shown',both:'Expired + within 30 days',exp:'Expired only',soon:'Within 30 days only',sel:'Ticked employees only',pick:'Selected employees'};
+var PICK=new Set();
+function rowsOf(el){return [].filter.call(el.querySelectorAll('tr'),function(r){return r.querySelector('td')})}
 /* true when the row belongs in the chosen list */
 function keep(r,mode){
  if(mode==='sel')return TRSEL.has(String(r.dataset.e));
+ if(mode==='pick')return PICK.has(r);
  var sec=SEC.find(function(x){return x[0]===V}),sk=sec&&sec[5],d=null,e=r.dataset.e&&find(r.dataset.e);
  if(sk&&e)d=days(e[sk]);else{var t=r.textContent,m=t.match(/(\d+)\s*(?:d\b|days?)/);if(/expired/i.test(t))d=-1;else if(m)d=+m[1]}
  if(d===null||d===undefined||isNaN(d))return false;
  return mode==='exp'?d<0:mode==='soon'?d>=0&&d<=30:d<=30}
 function menu(){
- if(!mn.querySelector('tr[data-e]'))return page('all');
+ if(!rowsOf(mn).length)return page('all');
  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:260;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
  var bx=document.createElement('div');bx.style.cssText='background:#fff;border:3px solid #c9a24b;border-radius:18px;padding:20px;width:100%;max-width:360px';bx.innerHTML='<h3 style="margin:0 0 8px;color:#0b3d20">What do you want to print?</h3>';o.appendChild(bx);
- Object.keys(MODES).concat('x').forEach(function(m){if(m==='sel'&&!TRSEL.size)return;var q=document.createElement('button');q.type='button';q.className=m==='x'?'bt o':'bt';q.style.cssText='display:block;width:100%;margin-top:9px';q.textContent=m==='x'?'Cancel':MODES[m];q.onclick=function(){o.remove();if(m!=='x')page(m)};bx.appendChild(q)});
+ Object.keys(MODES).concat('x').forEach(function(m){if(m==='sel'&&!TRSEL.size)return;var q=document.createElement('button');q.type='button';q.className=m==='x'?'bt o':'bt';q.style.cssText='display:block;width:100%;margin-top:9px';q.textContent=m==='x'?'Cancel':m==='pick'?'Choose employees…':MODES[m];q.onclick=function(){if(m==='pick')return chooser(o,bx);o.remove();if(m!=='x')page(m)};bx.appendChild(q)});
  document.body.appendChild(o)}
+function chooser(o,bx){
+ var rows=rowsOf(mn);PICK=new Set();
+ bx.style.maxWidth='460px';bx.innerHTML='<h3 style="margin:0 0 8px;color:#0b3d20">Choose employees</h3><label style="display:block;font-weight:800;color:#122;padding:6px"><input type="checkbox" id="pkall"> Select all</label><div style="max-height:50vh;overflow:auto;border:1px solid #cdd8d0;border-radius:10px"></div><button type="button" class="bt" style="width:100%;margin-top:10px">Print selected (0)</button><button type="button" class="bt o" style="width:100%;margin-top:8px">Cancel</button>';
+ var list=bx.querySelector('div'),btn=bx.querySelectorAll('button'),boxes=[];
+ function count(){btn[0].textContent='Print selected ('+PICK.size+')'}
+ rows.forEach(function(r){var l=document.createElement('label');l.style.cssText='display:flex;gap:10px;padding:8px 10px;border-bottom:1px solid #eee;color:#122;cursor:pointer';var i=document.createElement('input');i.type='checkbox';var t=document.createElement('span');
+  t.textContent=[].filter.call(r.cells,function(c){return!c.querySelector('select,button,input')}).slice(0,4).map(function(c){return c.innerText.trim().replace(/\s+/g,' ')}).filter(Boolean).join(' · ');
+  i.onchange=function(){i.checked?PICK.add(r):PICK.delete(r);count()};boxes.push(i);l.append(i,t);list.appendChild(l)});
+ bx.querySelector('#pkall').onchange=function(){var on=this.checked;boxes.forEach(function(i){i.checked=on;i.onchange()})};
+ btn[0].onclick=function(){if(!PICK.size)return toast('Select at least one employee');o.remove();page('pick')};
+ btn[1].onclick=function(){o.remove()}}
 function page(mode){
  var c=mn.cloneNode(true),a=mn.querySelectorAll('select,input,textarea'),z=c.querySelectorAll('select,input,textarea');
  a.forEach(function(e,i){var v=e.tagName==='SELECT'?(e.value&&e.selectedOptions[0]?e.selectedOptions[0].text:'—'):(e.type==='checkbox'||e.type==='search'||e.type==='file'||/search/i.test(e.placeholder||''))?'':e.value;z[i].replaceWith(document.createTextNode(v))});
- var total=0;if(mode!=='all'){var live=mn.querySelectorAll('tr[data-e]');c.querySelectorAll('tr[data-e]').forEach(function(r,i){if(keep(live[i],mode))total++;else r.remove()});if(!total)return toast('No employees match: '+MODES[mode])}
+ var total=0;if(mode!=='all'){var live=rowsOf(mn);rowsOf(c).forEach(function(r,i){if(keep(live[i],mode))total++;else r.remove()});if(!total)return toast('No employees match: '+MODES[mode])}
  c.querySelectorAll('table').forEach(function(t){var h=t.rows[0];if(!h)return;for(var i=h.cells.length-1;i>=0;i--){var x=h.cells[i].textContent.trim();if(x===''||x==='✓'||/document photo/i.test(x))[].forEach.call(t.rows,function(r){if(r.cells[i])r.deleteCell(i)})}});
  var tb=c.querySelector('#trall');if(tb&&tb.closest('.pn'))tb.closest('.pn').remove();
  var h1=c.querySelector('h1'),title=h1?h1.textContent.trim():'Report';
