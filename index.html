@@ -472,7 +472,7 @@ window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||!t.
   try{await sb('/rest/v1/employees?emp_no=eq.'+Number(e.no),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({data:e})});toast('Saved')}catch(x){e[t.dataset.k]=old;toast('⚠️ Save failed: '+x.message);render()}}
 },true);
 // ===== IMPORT CSV (same columns as Export CSV) =====
-const RJ={'Eligible':'#1f8f3f','Not Eligible':'#d6362f','Under Review':'#d97706'};
+const RJ={'Not Possible':'#d97706','Always Welcome':'#1f8f3f','Strictly Not Allowed':'#d6362f','N/A':'#64748b'};
 function rjSel(e){const v=e.rj||'',c=RJ[v];return `<select data-rj="${trE(e.no)}" style="padding:7px;border-radius:8px;font-weight:700;border:2px solid ${c||'#ccc'};background:${c||'#fff'};color:${c?'#fff':'#222'}">${['',...Object.keys(RJ)].map(o=>`<option value="${o}" ${o===v?'selected':''} style="background:#fff;color:#222">${o||'— Select —'}</option>`).join('')}</select>`}
 ['click','mousedown'].forEach(n=>window.addEventListener(n,ev=>{if(ev.target.closest&&ev.target.closest('select[data-rj]'))ev.stopPropagation()},true));
 window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||t.dataset.rj===undefined||!isA())return;ev.stopPropagation();
