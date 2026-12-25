@@ -2274,6 +2274,14 @@ window.addEventListener('click',async function(ev){
 },true);
 })();
 </script>
+<style id="side-fix">
+/* sidebar stays in place while the page scrolls (desktop) */
+@media screen and (min-width:761px){
+body.in #side{position:fixed!important;left:0;top:0;bottom:0;height:auto!important;width:230px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+body.in #side>*{flex-shrink:0}
+body.in #mn{margin-left:230px}
+}
+</style>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
