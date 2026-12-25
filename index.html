@@ -2030,6 +2030,53 @@ document.addEventListener('pointermove',function(e){
 });
 })();
 </script>
+<script id="v-open">
+(function(){
+var F=window.FEST;if(!F||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var k=F[0],R=Math.random,TAU=6.283,xm=k==='christmas';
+var c=document.createElement('canvas');c.id='fopen';c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:200;cursor:pointer;transition:opacity 1s,transform 1s';document.body.appendChild(c);
+var x=c.getContext('2d'),done=false,t0=null,S=[],P=[],next=2.2;
+function end(){if(done)return;done=true;c.style.opacity=0;c.style.transform='scale(1.12)';setTimeout(function(){c.remove()},1000)}
+c.onclick=end;
+function glow(g,cx,cy,r,a,b){var q=g.createRadialGradient(cx,cy,0,cx,cy,r);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.beginPath();g.arc(cx,cy,r,0,TAU);g.fill()}
+/* tree drawn once: layered pine branches, baubles, gifts */
+var T=document.createElement('canvas');T.width=600;T.height=700;
+(function(){var g=T.getContext('2d');g.lineCap='round';
+ g.fillStyle='#4a2f18';g.fillRect(276,560,48,80);
+ function branch(x0,y0,x1,y1){for(var i=0;i<46;i++){var u=i/46,px=x0+(x1-x0)*u,py=y0+(y1-y0)*u*u,l=8+(1-u)*10;
+   for(var j=0;j<3;j++){g.strokeStyle='hsl('+(132+R()*24)+','+(45+R()*25)+'%,'+(10+R()*22+u*8)+'%)';g.lineWidth=1.7;g.beginPath();g.moveTo(px,py);g.lineTo(px+(R()-.5)*l*2.4,py+R()*l*1.5-2);g.stroke()}}}
+ for(var n=15;n>=0;n--){var y=90+n*31,w=30+n*15;for(var m=0;m<12;m++){var e=(m/11)*2-1;branch(300,y-30,300+e*w+(R()-.5)*18,y+34+R()*18)}}
+ g.strokeStyle='#e8c35acc';g.lineWidth=3;for(n=0;n<5;n++){y=170+n*85;w=60+n*42;g.beginPath();g.moveTo(300-w,y);g.quadraticCurveTo(300,y+65,300+w,y-12);g.stroke()}
+ var col=['#d61f2c','#e8b33a','#cfd6e0','#1f5fc4'];
+ for(var i=0;i<55;i++){var u=.08+R()*.92;y=80+u*480;var px=300+(R()*2-1)*(u*215),r=7+R()*6,q=g.createRadialGradient(px-r/3,y-r/3,1,px,y,r);q.addColorStop(0,'#fff');q.addColorStop(.3,col[i%4]);q.addColorStop(1,'#2a0505');g.fillStyle=q;g.beginPath();g.arc(px,y,r,0,TAU);g.fill()}
+ [[120,610,90,70,'#b3121f'],[200,635,70,52,'#1f5fc4'],[345,628,80,58,'#c9961f'],[425,605,85,76,'#0f7a43']].forEach(function(a){var q=g.createLinearGradient(a[0],a[1],a[0]+a[2],a[1]+a[3]);q.addColorStop(0,a[4]);q.addColorStop(1,'#1a0a0a');g.fillStyle=q;g.fillRect(a[0],a[1],a[2],a[3]);g.fillStyle='#f4d37a';g.fillRect(a[0]+a[2]/2-5,a[1],10,a[3]);g.fillRect(a[0],a[1]+a[3]/2-5,a[2],10)})
+})();
+function star(cx,cy,r,rot){x.beginPath();for(var i=0;i<10;i++){var a=rot+i*TAU/10-TAU/4,q=i%2?r*.45:r;x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}x.closePath();x.fillStyle='#ffe27a';x.fill()}
+for(var i=0;i<230;i++)S.push({x:R(),y:R(),z:.2+R()*.8,p:R()*TAU});
+function boom(px,py){var h=R()*360;for(var i=0;i<80;i++){var a=R()*TAU,v=1+Math.sqrt(R())*4.5;P.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,h:h})}}
+function loop(ms){if(!c.isConnected)return;requestAnimationFrame(loop);if(t0===null)t0=ms;var t=(ms-t0)/1000,w=innerWidth,h=innerHeight;
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ var bg=x.createRadialGradient(w/2,h*.55,0,w/2,h*.55,Math.max(w,h)*.75);bg.addColorStop(0,xm?'#173a63':'#3a1f55');bg.addColorStop(1,'#030814');x.fillStyle=bg;x.fillRect(0,0,w,h);
+ var sc=Math.min(w/620,h*.72/700),tx=w/2-300*sc,ty=h*.76-650*sc,show=Math.min(1,t/2.2);
+ glow(x,w/2,h*.78,Math.min(w,700)*.6,xm?'#dbeaff55':'#ffcf6655','#0000');
+ x.save();x.translate(tx,ty);x.scale(sc,sc);
+ if(xm){x.save();x.beginPath();x.rect(0,700*(1-show),600,700*show);x.clip();x.drawImage(T,0,0);x.restore();
+  for(var i=0;i<70;i++){var u=(i+1)/71,y=75+u*480,px=300+Math.sin(i*2.4)*(u*205);if(y>700*(1-show))glow(x,px,y,13,'rgba(255,220,130,'+(.35+.65*Math.sin(t*4+i*1.9)**2)+')','rgba(255,170,40,0)')}
+  if(t>2.1){glow(x,300,66,70+Math.sin(t*5)*10,'#fff3b0cc','#ffc40000');star(300,66,30*Math.min(1,(t-2.1)*3),Math.sin(t)*.15)}}
+ else{glow(x,300,360,230+Math.sin(t*3)*20,'#ffd36a99','#ff800000');x.font='italic 700 210px Georgia,serif';x.textAlign='center';x.fillStyle='#f4d37a';x.fillText(/ramadan|fitr|adha|hijri|mawlid/.test(k)?'☪':'✺',300,430)}
+ x.restore();
+ S.forEach(function(q){q.y+=.0006+q.z*.0022;if(q.y>1)q.y=0;glow(x,q.x*w+Math.sin(t+q.p)*20*q.z,q.y*h,1+q.z*4.5,'rgba(255,255,255,'+q.z+')','rgba(200,225,255,0)')});
+ if(t>next){next=t+.5;boom(w*(R()<.5?.08+R()*.2:.72+R()*.2),h*(.2+R()*.3))}
+ P=P.filter(function(p){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.05;p.l-=.016;if(p.l<=0)return false;x.strokeStyle='hsla('+p.h+',95%,68%,'+p.l+')';x.lineWidth=2.2;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.vx*3,p.y-p.vy*3);x.stroke();return true});
+ var al=Math.max(0,Math.min(1,(t-1.6)/1)),fs=Math.min(w/9,76);x.save();x.globalAlpha=al;x.textAlign='center';x.shadowColor='#f4c34d';x.shadowBlur=24;
+ var gr=x.createLinearGradient(w/2-fs*4,0,w/2+fs*4,0),m=(t*.4)%1;gr.addColorStop(0,'#f4d37a');gr.addColorStop(m,'#fffbe6');gr.addColorStop(1,'#f4d37a');
+ x.fillStyle=gr;x.font='italic 700 '+fs+'px "Brush Script MT","Segoe Script",Georgia,cursive';x.fillText(F[3],w/2,h*.13+(1-al)*30);
+ x.shadowBlur=0;x.fillStyle='#e8f1ff';x.font='600 '+Math.max(14,fs*.27)+'px system-ui';x.fillText('Quadrant Catering Services LLC',w/2,h*.13+fs*.62);
+ x.font='13px system-ui';x.fillStyle='#ffffffaa';x.fillText('Tap to enter',w/2,h-22);x.restore();
+ if(t>8)end()}
+requestAnimationFrame(loop);
+})();
+</script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
