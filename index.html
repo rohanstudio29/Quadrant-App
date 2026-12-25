@@ -669,7 +669,7 @@ $('#md').innerHTML=`<div class="bx"><div class="hd"><div class="av" id="ph" titl
 <div class="sc">Personal & Contact</div><div class="fl">${F('Date of birth',e.dob)}${F('Marital status',e.mar)}${F('Joining date',e.join)}${F('Mobile',e.mob)}<div class="f"><small>WhatsApp</small><b>${w}</b></div>${F('Locker',e.lock)}${F('Remarks',e.rem)}</div></div></div>`;$('#md').dataset.e=no;if(ROLE==='admin')$('#md').classList.add('on');else{$('#mn').innerHTML='<div class="bx" style="margin:auto">'+$('#md').querySelector('.bx').innerHTML+'</div>';$('#md').innerHTML=''}}
 function blobUrl(v){const b=atob(v.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'application/pdf'}))}
 function view(k){const no=$('#md').dataset.e,v=cache[no+':'+k],l=SL.find(s=>s[0]===k)[1],pdf=v.startsWith('data:application/pdf'),u=pdf?blobUrl(v):v,mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-$('#lb').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#fff">${l}</b>${pdf?`<a class="bt" style="text-decoration:none" target="_blank" href="${u}">↗ Open in new tab</a>`:''}<a class="bt" style="text-decoration:none" href="${u}" download="${no}_${k}.${pdf?'pdf':'jpg'}">⬇ Download</a><button type="button" class="bt" data-prd="${k}">🖨 Print</button>${ROLE==='admin'?`<button class="bt d" data-del="${k}">🗑 Delete</button>`:''}<button class="bt o" id="lc">✕ Close</button></div>${pdf?(mob?`<div style="flex:1;display:grid;place-items:center;color:#fff;text-align:center"><div><div style="font-size:64px">📄</div><p style="margin:10px 0 16px">PDF document</p><a class="bt" style="text-decoration:none;padding:14px 26px;font-size:15px" target="_blank" href="${u}">Open PDF</a></div></div>`:`<iframe src="${u}"></iframe>`):`<img src="${v}">`}`;$('#lb').classList.add('on')}
+$('#lb').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center"><b style="color:#fff">${l}</b>${pdf?`<a class="bt" style="text-decoration:none" target="_blank" href="${u}">↗ Open in new tab</a>`:''}<a class="bt" style="text-decoration:none" href="${u}" download="${no}_${k}.${pdf?'pdf':'jpg'}">⬇ Download</a><button type="button" class="bt" data-prd="${k}">🖨 Print this</button><button type="button" class="bt" data-prd="*">🖨 Print all documents</button><button type="button" class="bt wa" data-shr="${k}">🟢 WhatsApp / Share</button>${ROLE==='admin'?`<button class="bt d" data-del="${k}">🗑 Delete</button>`:''}<button class="bt o" id="lc">✕ Close</button></div>${pdf?(mob?`<div style="flex:1;display:grid;place-items:center;color:#fff;text-align:center"><div><div style="font-size:64px">📄</div><p style="margin:10px 0 16px">PDF document</p><a class="bt" style="text-decoration:none;padding:14px 26px;font-size:15px" target="_blank" href="${u}">Open PDF</a></div></div>`:`<iframe src="${u}"></iframe>`):`<img src="${v}">`}`;$('#lb').classList.add('on')}
 document.addEventListener('click',async ev=>{const t=ev.target,g=s=>t.closest(s);let x;
 if(g('#addEmployee')){employeeEditor(null);return}
 if(g('#editEmployee')){employeeEditor($('#md').dataset.e);return}
@@ -2212,9 +2212,9 @@ var CSS='@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box;-webkit-pri
 'h1{font-size:17px;margin:8px 0;color:#0b3d20;text-transform:uppercase}h2,h3{color:#0b3d20;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#0b3d20;color:#fff;text-align:left}th,td{border:1px solid #c8d3cc;padding:5px 7px;vertical-align:top}tr{break-inside:avoid}tbody tr:nth-child(even){background:#f3f7f4}small{display:block;color:#666}'+
 '.tmg,.tm{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.tmc{border:2px solid #c9a24b;border-radius:8px;overflow:hidden;break-inside:avoid;padding-bottom:6px;text-align:center;margin-bottom:8px}.tmp{position:relative;height:170px}.tmi{position:absolute;inset:0;background:center 15%/cover no-repeat}.lead{width:220px;margin:0 auto 12px}'+
 '.f{display:inline-block;width:32%;border-bottom:1px solid #ddd;padding:5px;vertical-align:top}img{max-width:100%}.ft{margin-top:26px;display:flex;justify-content:space-between;color:#333}.ft span{border-top:1px solid #555;padding-top:4px;width:200px;text-align:center}';
-function doc(title,body){
+function doc(title,body,css){
  var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);
- var d=f.contentDocument;d.open();d.write('<!doctype html><meta charset="utf-8"><title>Quadrant - '+esc(title)+'</title><style>'+CSS+'</style><div class="hd"><img src="'+LOGO+'"><div><b>Quadrant Catering Services LLC</b>Staff Manager</div><div class="r">Printed on<br>'+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+'</div></div>'+body);d.close();
+ var d=f.contentDocument;d.open();d.write('<!doctype html><meta charset="utf-8"><title>Quadrant - '+esc(title)+'</title><style>'+CSS+(css||'')+'</style><div class="hd"><img src="'+LOGO+'"><div><b>Quadrant Catering Services LLC</b>Staff Manager</div><div class="r">Printed on<br>'+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+'</div></div>'+body);d.close();
  var imgs=[].slice.call(d.images);
  Promise.all(imgs.map(function(i){return i.decode?i.decode().catch(function(){}):0})).then(function(){setTimeout(function(){f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){f.remove()},60000)},300)})}
 function page(){
@@ -2226,12 +2226,52 @@ function page(){
  var bar=c.querySelector('#trall');if(bar)bar.remove();
  doc(title,c.innerHTML+'<div class="ft"><span>Prepared by</span><span>Approved by</span></div>')}
 b.onclick=page;
-window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-prd]');if(!t)return;ev.stopPropagation();
- var no=document.getElementById('md').dataset.e,k=t.dataset.prd,v=cache[no+':'+k];if(!v)return;
- if(v.indexOf('data:application/pdf')===0){var u=blobUrl(v);if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){window.open(u,'_blank');return}
-  var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';f.onload=function(){f.contentWindow.focus();f.contentWindow.print()};f.src=u;document.body.appendChild(f);return}
- var e=(typeof find==='function'&&find(no))||{},sl=SL.find(function(q){return q[0]===k}),l=sl?sl[1]:k;
- doc(l+' - '+no,'<h1>'+esc(l)+'</h1><p><b>Emp No:</b> '+esc(no)+' &nbsp; <b>Name:</b> '+esc(e.name||'')+'</p><div style="text-align:center"><img src="'+v+'" style="max-height:135mm"></div>')},true);
+var PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function pdfLib(){return window.pdfjsLib?Promise.resolve():new Promise(function(ok,no){var q=document.createElement('script');q.src=PJ+'pdf.min.js';q.onload=ok;q.onerror=function(){q.remove();no(new Error('Internet is needed to print PDF files'))};document.head.appendChild(q)})}
+async function pages(v){
+ if(v.indexOf('data:application/pdf')!==0)return[v];
+ await pdfLib();pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js';
+ var bin=atob(v.split(',')[1]),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ var pdf=await pdfjsLib.getDocument({data:u,isEvalSupported:false}).promise,out=[];
+ for(var n=1;n<=pdf.numPages;n++){var pg=await pdf.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.92))}
+ return out}
+window.addEventListener('click',async function(ev){var t=ev.target.closest&&ev.target.closest('[data-prd]');if(!t)return;ev.stopPropagation();
+ var no=document.getElementById('md').dataset.e,k=t.dataset.prd;
+ var keys=Object.keys(cache).filter(function(x){return x.indexOf(no+':')===0&&cache[x]}).map(function(x){return x.slice(String(no).length+1)}).filter(function(x){var base=x.split('~')[0];return k==='*'?base!=='photo':base===k.split('~')[0]}).sort();
+ var e=(typeof find==='function'&&find(no))||{};t.disabled=true;toast('Preparing print…');
+ try{var html=[];
+  for(var j=0;j<keys.length;j++){var v=cache[no+':'+keys[j]];if(!v)continue;var key=keys[j],sl=SL.find(function(q){return q[0]===key.split('~')[0]}),l=sl?sl[1]:key,im=await pages(v);
+   im.forEach(function(src,i){html.push('<div class="pg"><h1>'+esc(l)+(im.length>1?' (page '+(i+1)+' of '+im.length+')':'')+'</h1><p><b>Emp No:</b> '+esc(no)+' &nbsp; <b>Name:</b> '+esc(e.name||'')+'</p><img src="'+src+'"></div>')})}
+  if(html.length)doc('Documents - '+no,html.join(''),'@page{size:A4 portrait}.pg{text-align:center;break-after:page}.pg:last-child{break-after:auto}.pg img{max-width:100%;max-height:215mm;object-fit:contain}')
+ }catch(x){toast('⚠️ Print failed: '+x.message)}
+ t.disabled=false},true);
+})();
+</script>
+<style id="dv-style">
+#lb{z-index:230!important;--a:#0b3d20;--g:#c9a24b;background:radial-gradient(circle at 50% 0,var(--a),#04080a 75%)!important;padding:16px!important;gap:14px!important}
+#lb>div:first-child{background:#ffffffee;border:2px solid var(--g);border-radius:18px;padding:10px 14px;box-shadow:0 10px 30px #0007;width:min(100%,900px);margin:0 auto;flex:none}
+#lb>div:first-child b{color:var(--a)!important;font-size:17px;margin-right:auto;padding-left:4px}
+#lb>div:first-child .bt{height:40px;display:inline-flex;align-items:center;border-radius:11px;padding:0 14px;font-weight:800;border:1.5px solid var(--a);background:var(--a);color:#fff}
+#lb>div:first-child .bt.wa{background:#128c4a;border-color:#128c4a}#lb>div:first-child .bt.d{background:#fff;color:#c62828;border-color:#c62828}#lb>div:first-child .bt.o{background:#fff;color:var(--a)}
+#lb>img,#lb>iframe{background:#fff;border:6px solid #fff;outline:2px solid var(--g);border-radius:12px;box-shadow:0 20px 60px #000b;margin:0 auto;min-height:0;max-width:min(100%,900px);object-fit:contain}
+#lb>iframe{width:min(100%,900px)}
+@media(max-width:600px){#lb>div:first-child b{width:100%;text-align:center}#lb>div:first-child .bt{flex:1 1 40%;justify-content:center}}
+</style>
+<script id="v-share">
+(function(){
+var C={christmas:'#7d1420',dashain:'#7d0f13',tihar:'#4a1445',holi:'#5b1f91',teej:'#7a0a2a',ramadan:'#1c1d4f',fitr:'#0b4f4a',newyear:'#111a3a',chhath:'#6e2609'};
+var lb=document.getElementById('lb'),k0=window.FEST&&window.FEST[0];if(lb&&C[k0])lb.style.setProperty('--a',C[k0]);
+window.addEventListener('click',async function(ev){
+ var t=ev.target.closest&&ev.target.closest('[data-shr]');if(!t)return;ev.stopPropagation();
+ var no=document.getElementById('md').dataset.e,k=t.dataset.shr,v=cache[no+':'+k];if(!v)return;
+ var pdf=v.indexOf('data:application/pdf')===0,type=v.slice(5,v.indexOf(';')),bin=atob(v.split(',')[1]),u8=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ var e=(typeof find==='function'&&find(no))||{},sl=SL.find(function(q){return q[0]===k}),text=(sl?sl[1]:k)+' - '+(e.name||'')+' (Emp '+no+')';
+ var name=no+'_'+k+'.'+(pdf?'pdf':type==='image/png'?'png':'jpg'),file=new File([u8],name,{type:type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:text,text:text});return}catch(x){if(x.name==='AbortError')return}}
+ var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');toast('File downloaded. Attach it in WhatsApp.');
+},true);
 })();
 </script>
 </body></html><style id="v5">
