@@ -2111,6 +2111,96 @@ function loop(ms){if(!c.isConnected)return;requestAnimationFrame(loop);if(t0===n
 requestAnimationFrame(loop);
 })();
 </script>
+<style id="lg-gift">
+#gbx{position:fixed;inset:0;z-index:250;background:#02130aee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;color:#f7e7b4;padding:20px}
+#gbx h2{font:italic 700 34px Georgia,serif;margin:0}#gbx .r{display:flex;gap:26px}
+#gbx .b{width:96px;height:86px;position:relative;border:0;cursor:pointer;border-radius:10px;background:linear-gradient(135deg,#c4122f,#6d0a19);box-shadow:0 12px 30px #000a;animation:gbw 1.6s ease-in-out infinite}
+#gbx .b:nth-child(2){animation-delay:.25s}#gbx .b:nth-child(3){animation-delay:.5s}
+#gbx .b::before{content:"";position:absolute;left:41px;top:-14px;bottom:0;width:14px;background:#f4d37a}
+#gbx .b::after{content:"";position:absolute;left:-6px;right:-6px;top:-14px;height:24px;border-radius:6px;background:linear-gradient(90deg,#d9a441 0 44%,#f4d37a 44% 56%,#d9a441 56%)}
+@keyframes gbw{0%,70%,100%{transform:none}78%{transform:rotate(-7deg) translateY(-8px)}88%{transform:rotate(6deg)}}
+#gbx .m{font-size:22px;max-width:520px;line-height:1.6}
+#gbx i{position:absolute;top:-20px;width:9px;height:14px;animation:gbf linear forwards}
+@keyframes gbf{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<script id="v-gift">
+window.addEventListener('click',function(ev){
+ if(!(ev.target.closest&&ev.target.closest('.xgift')))return;ev.stopPropagation();ev.preventDefault();
+ if(document.getElementById('gbx'))return;
+ var W=['Your hard work makes this team shine. Thank you!','Good health and happiness to you and your family.','A great surprise is coming your way this year.','Your smile makes the whole kitchen brighter.','Success is closer than you think. Keep going!','Today is your lucky day. Enjoy a sweet with your team!','One team, one family. We are proud to have you.'];
+ var o=document.createElement('div');o.id='gbx';o.innerHTML='<h2>Pick your surprise gift</h2><div class="r"><button class="b" aria-label="Gift 1"></button><button class="b" aria-label="Gift 2"></button><button class="b" aria-label="Gift 3"></button></div><div class="m"></div><button type="button" class="bt x">Close</button>';
+ document.body.appendChild(o);
+ o.addEventListener('click',function(e){e.stopPropagation();
+  if(e.target.classList.contains('x'))return o.remove();
+  if(!e.target.classList.contains('b'))return;
+  o.querySelector('.r').remove();o.querySelector('h2').textContent=window.FEST?window.FEST[3]:'Surprise!';
+  o.querySelector('.m').textContent=W[Math.floor(Math.random()*W.length)];
+  for(var i=0;i<110;i++){var c=document.createElement('i');c.style.cssText='left:'+Math.random()*100+'%;background:hsl('+Math.random()*360+',85%,60%);animation-duration:'+(2+Math.random()*3)+'s;animation-delay:'+Math.random()+'s';o.appendChild(c)}
+ });
+},true);
+</script>
+<style id="qg-style">
+#qgb{position:fixed;right:22px;bottom:200px;z-index:90;padding:11px 16px;border-radius:30px;border:2px solid #ffd45e;background:linear-gradient(135deg,#7b2ff7,#f0247a);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 8px 22px #7b2ff788}
+#qg{position:fixed;inset:0;z-index:240;overflow:auto;display:flex;padding:16px;color:#fff;background:radial-gradient(circle at 20% 15%,#4b1d8f,transparent 55%),radial-gradient(circle at 85% 85%,#0d6b6b,transparent 55%),#0a0d24}
+#qg .p{width:100%;max-width:520px;margin:auto;text-align:center}
+#qg h2{font-size:34px;margin:8px 0;font-weight:900;color:#ffd45e;text-shadow:0 4px 0 #8a4b00,0 0 24px #ffb30088}
+#qg button{font:inherit;cursor:pointer;color:#fff;font-weight:800;border:0;border-radius:16px;padding:14px 16px;background:#252b5c;box-shadow:0 5px 0 #12163a;transition:transform .1s}
+#qg button:active{transform:translateY(4px);box-shadow:0 1px 0 #12163a}#qg button:disabled{opacity:.35}
+#qg .go{display:block;width:100%;margin-top:14px;background:linear-gradient(135deg,#ff8a00,#f0247a);box-shadow:0 6px 0 #8a1045;font-size:18px}
+#qg .lang{display:flex;gap:8px;justify-content:center;margin:14px 0}#qg .lang .on{background:#ffd45e;color:#201400}
+#qg .hud{display:flex;justify-content:space-between;font-weight:900;font-size:18px}
+#qg .bar{height:12px;border-radius:9px;background:#ffffff22;overflow:hidden;margin:12px 0}#qg .bar i{display:block;height:100%;background:linear-gradient(90deg,#22e57c,#ffd45e);animation:qgt 15s linear forwards}
+@keyframes qgt{to{width:0;background:#ff3b5c}}
+#qg .q{background:#ffffff14;border:2px solid #ffffff33;border-radius:20px;padding:22px 16px;font-size:20px;font-weight:800;line-height:1.5;margin-bottom:14px}
+#qg .a{display:block;width:100%;margin-top:11px;text-align:left}
+#qg button.ok{background:#16a34a;animation:qgp .4s}#qg button.no{background:#dc2626;animation:qgs .4s}
+@keyframes qgp{50%{transform:scale(1.05)}}@keyframes qgs{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+</style>
+<button type="button" id="qgb" style="display:none">🎮 Safety Game</button>
+<script id="v-game">
+(function(){
+/* per language: [question, right answer, wrong, wrong] */
+var Q={en:[['How long should you wash your hands with soap?','At least 20 seconds','About 3 seconds','Only rinse with water'],['What is the food temperature danger zone?','5°C to 60°C','-18°C to 0°C','75°C to 100°C'],['Where should raw meat go in the fridge?','Bottom shelf','Top shelf','Next to the salad'],['Cooked chicken needs a core temperature of at least','75°C','40°C','55°C'],['Which chopping board colour is for raw meat?','Red','Green','White'],['What should you NEVER use on a hot oil fire?','Water','A fire blanket','A metal lid'],['How do you use a fire extinguisher?','Pull, Aim, Squeeze, Sweep','Shake it and throw it','Spray at the top of the flames'],['First aid for a kitchen burn','Cool under running water for 20 minutes','Put butter on it','Apply toothpaste'],['A deep cut is bleeding. What first?','Press firmly with a clean cloth','Wash with hot water','Wait and see'],['UAE ambulance number','998','123','111'],['UAE Civil Defence (fire) number','997','100','555'],['You have diarrhoea before a shift. What do you do?','Tell your supervisor and do not handle food','Work as usual','Just wear two gloves']],
+ne:[['साबुनले कति बेरसम्म हात धुनुपर्छ?','कम्तीमा २० सेकेन्ड','करिब ३ सेकेन्ड','पानीले पखाले मात्र पुग्छ'],['खानाको खतरनाक तापक्रम कुन हो?','५°C देखि ६०°C','-१८°C देखि ०°C','७५°C देखि १००°C'],['काँचो मासु फ्रिजमा कहाँ राख्ने?','सबैभन्दा तल','सबैभन्दा माथि','सलादको छेउमा'],['पाकेको कुखुराको भित्री तापक्रम कम्तीमा कति हुनुपर्छ?','७५°C','४०°C','५५°C'],['काँचो मासुका लागि कुन रङको चपिङ बोर्ड?','रातो','हरियो','सेतो'],['तातो तेलमा आगो लाग्दा के कहिल्यै नहाल्ने?','पानी','फायर ब्ल्याङ्केट','धातुको ढकनी'],['आगो निभाउने सिलिन्डर कसरी चलाउने?','पिन तान्ने, ताक्ने, थिच्ने, दायाँबायाँ घुमाउने','हल्लाएर फ्याँक्ने','ज्वालाको टुप्पोमा हान्ने'],['भान्सामा पोल्दा प्राथमिक उपचार के हो?','२० मिनेट बगिरहेको पानीमा चिस्याउने','मक्खन लगाउने','टुथपेस्ट लगाउने'],['गहिरो घाउबाट रगत बग्दा पहिले के गर्ने?','सफा कपडाले जोडले थिच्ने','तातो पानीले धुने','पर्खेर हेर्ने'],['UAE को एम्बुलेन्स नम्बर','९९८','१२३','१११'],['UAE को दमकल (Civil Defence) नम्बर','९९७','१००','५५५'],['ड्युटी अघि पखाला लागेमा के गर्ने?','सुपरभाइजरलाई भन्ने र खाना नछुने','सधैँझैँ काम गर्ने','दुई वटा पन्जा लगाउने']],
+hi:[['साबुन से हाथ कितनी देर धोने चाहिए?','कम से कम 20 सेकंड','लगभग 3 सेकंड','सिर्फ़ पानी से धोना काफ़ी है'],['खाने के लिए खतरनाक तापमान कौन सा है?','5°C से 60°C','-18°C से 0°C','75°C से 100°C'],['कच्चा मांस फ्रिज में कहाँ रखें?','सबसे नीचे','सबसे ऊपर','सलाद के पास'],['पके चिकन का अंदरूनी तापमान कम से कम कितना हो?','75°C','40°C','55°C'],['कच्चे मांस के लिए किस रंग का चॉपिंग बोर्ड?','लाल','हरा','सफ़ेद'],['गरम तेल की आग पर क्या कभी न डालें?','पानी','फ़ायर ब्लैंकेट','धातु का ढक्कन'],['अग्निशामक कैसे चलाएँ?','पिन खींचें, निशाना लगाएँ, दबाएँ, घुमाएँ','हिलाकर फेंक दें','लपटों के ऊपर छिड़कें'],['रसोई में जलने पर प्राथमिक उपचार','20 मिनट बहते पानी से ठंडा करें','मक्खन लगाएँ','टूथपेस्ट लगाएँ'],['गहरे कट से खून बहे तो पहले क्या करें?','साफ़ कपड़े से ज़ोर से दबाएँ','गरम पानी से धोएँ','इंतज़ार करें'],['UAE का एम्बुलेंस नंबर','998','123','111'],['UAE का फ़ायर (Civil Defence) नंबर','997','100','555'],['शिफ़्ट से पहले दस्त हो तो क्या करें?','सुपरवाइज़र को बताएँ और खाना न छुएँ','रोज़ की तरह काम करें','दो दस्ताने पहन लें']]};
+/* start, intro, question, score, best, again, exit, over, win */
+var T={en:['START GAME','3 lives · 15 seconds per question · build a combo for bonus points','Level','Score','Best','Play again','Exit','Game over','Safety Champion!'],
+ne:['खेल सुरु गर्नुहोस्','३ जीवन · हरेक प्रश्नलाई १५ सेकेन्ड · लगातार सही भए बोनस','लेभल','स्कोर','उत्कृष्ट','फेरि खेल्नुहोस्','बाहिर','खेल सकियो','सुरक्षा च्याम्पियन!'],
+hi:['खेल शुरू करें','3 जीवन · हर सवाल के 15 सेकंड · लगातार सही पर बोनस','लेवल','स्कोर','सर्वश्रेष्ठ','फिर खेलें','बाहर','खेल खत्म','सुरक्षा चैंपियन!']};
+var b=document.getElementById('qgb'),lg=document.getElementById('lg');
+setInterval(function(){b.style.display=lg&&lg.getClientRects().length&&getComputedStyle(lg).display!=='none'?'none':''},800);
+function mix(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function mem(k,v){try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}}
+var ac;function beep(f,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+b.onclick=function(){
+ if(document.getElementById('qg'))return;
+ var lang=mem('qg_lang');if(!T[lang])lang='en';
+ var o=document.createElement('div');o.id='qg';var p=document.createElement('div');p.className='p';o.appendChild(p);document.body.appendChild(o);
+ var order,n,score,lives,combo,used,timer;
+ function el(tag,cls,text,fn,par){var e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;if(fn){e.type='button';e.onclick=fn}(par||p).appendChild(e);return e}
+ function close(){clearTimeout(timer);o.remove()}
+ function menu(){p.textContent='';var t=T[lang];el('h2','','🛡️ SAFETY HERO');var r=el('div','lang','');
+  [['en','English'],['ne','नेपाली'],['hi','हिन्दी']].forEach(function(l){el('button',l[0]===lang?'on':'',l[1],function(){lang=l[0];mem('qg_lang',lang);menu()},r)});
+  el('div','q',t[1]);el('div','','🏆 '+t[4]+': '+(+mem('qg_best')||0));el('button','go','▶ '+t[0],start);el('button','go',t[6],close)}
+ function start(){order=mix(Q.en.map(function(x,i){return i}));n=0;score=0;lives=3;combo=0;used=false;ask()}
+ function ask(){p.textContent='';var t=T[lang],q=Q[lang][order[n]],done=false,began=Date.now();
+  var h=el('div','hud','');el('span','','❤️'.repeat(lives)+'🖤'.repeat(3-lives),0,h);el('span','',t[2]+' '+(n+1)+'/'+order.length,0,h);el('span','','⭐ '+score,0,h);
+  el('i','','',0,el('div','bar',''));el('div','q',q[0]);
+  var btns=mix(q.slice(1)).map(function(a){return el('button','a',a,function(){answer(a)})});
+  var half=el('button','go','50:50',function(){used=true;half.disabled=true;var w=btns.filter(function(x){return x.textContent!==q[1]})[0];w.style.visibility='hidden'});half.disabled=used;
+  el('button','go',t[6],close);
+  function answer(a){if(done)return;done=true;clearTimeout(timer);var bar=p.querySelector('.bar i');if(bar)bar.style.animationPlayState='paused';
+   btns.forEach(function(x){if(x.textContent===q[1])x.className='a ok';else if(x.textContent===a)x.className='a no'});
+   if(a===q[1]){combo++;score+=100+Math.max(0,15-Math.floor((Date.now()-began)/1000))*5+(combo>1?combo*20:0);beep(880,.25);if(combo>1)el('h2','','🔥 COMBO x'+combo)}
+   else{combo=0;lives--;beep(160,.4)}
+   timer=setTimeout(function(){n++;lives>0&&n<order.length?ask():end()},1500)}
+  timer=setTimeout(function(){answer(null)},15000)}
+ function end(){p.textContent='';var t=T[lang],old=+mem('qg_best')||0;mem('qg_best',Math.max(old,score));
+  el('h2','',lives>0?'🏆 '+t[8]:'💥 '+t[7]);el('div','q',(lives>0?'⭐⭐⭐':n>6?'⭐⭐':'⭐')+'  '+t[3]+': '+score+' · '+t[4]+': '+Math.max(old,score));el('button','go','↻ '+t[5],start);el('button','go',t[6],menu)}
+ menu();
+};
+})();
+</script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
