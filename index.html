@@ -474,15 +474,17 @@ window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||!t.
 },true);
 // ===== IMPORT CSV (same columns as Export CSV) =====
 const RJ={'Not Possible':'#d97706','Always Welcome':'#1f8f3f','Strictly Not Allowed':'#d6362f','N/A':'#64748b'};
-function rjSel(e){const v=e.rj||'',c=RJ[v];return `<select data-rj="${trE(e.no)}" style="padding:7px;border-radius:8px;font-weight:700;border:2px solid ${c||'#ccc'};background:${c||'#fff'};color:${c?'#fff':'#222'}">${['',...Object.keys(RJ)].map(o=>`<option value="${o}" ${o===v?'selected':''} style="background:#fff;color:#222">${o||'— Select —'}</option>`).join('')}</select>`}
+const CXL={'Pending':'#d6362f','Cancellation Applied':'#1c6fd6','Cancelled':'#1f8f3f'};
+const XOPT={rj:RJ,gmc:CXL,glc:CXL};
+function rjSel(e,k){k=k||'rj';const O=XOPT[k],v=e[k]||'',c=O[v];return `<select data-rj="${trE(e.no)}" data-f="${k}" style="padding:7px;border-radius:8px;font-weight:700;border:2px solid ${c||'#ccc'};background:${c||'#fff'};color:${c?'#fff':'#222'}">${['',...Object.keys(O)].map(o=>`<option value="${o}" ${o===v?'selected':''} style="background:#fff;color:#222">${o||'— Select —'}</option>`).join('')}</select>`}
 ['click','mousedown'].forEach(n=>window.addEventListener(n,ev=>{if(ev.target.closest&&ev.target.closest('select[data-rj]'))ev.stopPropagation()},true));
 window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||t.dataset.rj===undefined||!isA())return;ev.stopPropagation();
- const e=find(t.dataset.rj),old=e.rj||'';e.rj=t.value;
- try{await sb('/rest/v1/employees?emp_no=eq.'+Number(e.no),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({data:e})});toast('Saved')}catch(x){e.rj=old;toast('⚠️ Save failed: '+x.message)}
+ const e=find(t.dataset.rj),k=t.dataset.f,old=e[k]||'';e[k]=t.value;
+ try{await sb('/rest/v1/employees?emp_no=eq.'+Number(e.no),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({data:e})});toast('Saved')}catch(x){e[k]=old;toast('⚠️ Save failed: '+x.message)}
  render()},true);
 const ciSpec=()=>{const a=[['Emp','no'],['Name','']];
  if(V==='alerts')return a.concat([['Document','doc'],['Expiry','exp'],['Status','']]);
- if(V==='ex')return a.concat([['Position','prof'],['Emirates ID','eid'],['Mobile','mob'],['Last working date','ex'],['Reason','exr'],['Rejoin Status','rj']]);
+ if(V==='ex')return a.concat([['Position','prof'],['Emirates ID','eid'],['Mobile','mob'],['Last working date','ex'],['Reason','exr'],['Rejoin Status','rj'],['GM Cancellation Status','gmc'],['GL Cancellation Status','glc']]);
  const x=SEC.find(c=>c[0]===V);if(!x)return a;
  x[4].forEach(c=>a.push([c[0],c[1]]));if(x[5])a.push(['Status','']);
  if(TRID.includes(V))a.push(['Training Status',V+'St'],['Trained By',V+'By']);return a};
@@ -501,7 +503,7 @@ async function ciRun(file){
    if(k==='exp'){const d=DOCS.find(x=>nrm(x[0])===nrm(get('doc')));if(!d)return;k=d[1]}
    if(dates.has(k)||k==='exp'){let t=v;if(us)t=t.replace(/^(\d{1,2})\/(\d{1,2})\//,'$2/$1/');const d=pd(t);if(!d){bad.push('Emp '+no+': bad date '+v);return}v=d}
    else if(/^\d(\.\d+)?E\+\d+$/i.test(v)){bad.push('Emp '+no+': Excel broke the number '+v);return}
-   else if(k==='rj'){const m=Object.keys(RJ).find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown rejoin status '+v);return}v=m}
+   else if(XOPT[k]){const m=Object.keys(XOPT[k]).find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown status '+v);return}v=m}
    else if(/St$/.test(k)&&k.length<7){const m=Object.keys(TRS).find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown status '+v);return}v=m}
    const cur=changed.get(e)||{};if(v===String((k in cur?cur[k]:e[k])||''))return;
    cur[k]=v;changed.set(e,cur);if(sample.length<6)sample.push('Emp '+no+' '+k+': '+(e[k]||'(blank)')+' → '+v)})});
@@ -1400,9 +1402,9 @@ var xn=nav;nav=function(){xn();if(ROLE!=='admin')return;var a=document.querySele
 
 function exView(){
  var q=Q.toLowerCase(),L=X.filter(function(e){return !q||[e.name,e.no,e.eid,e.mob].join(' ').toLowerCase().includes(q)});
- CSV=[['Emp','Name','Position','Emirates ID','Mobile','Last working date','Reason','Rejoin Status']].concat(L.map(function(e){return[e.no,e.name,e.prof||'',e.eid||'',e.mob||'',e.ex||'',e.exr||'',e.rj||'']}));
- return '<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Ex Employees</h1></div><div class="sub">'+L.length+' cancelled</div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="'+xs(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div><div class="pn"><table><tr><th>Emp</th><th>Name</th><th>Emirates ID</th><th>Last working date</th><th>Reason</th><th>Rejoin Status</th><th></th></tr>'+
- (L.map(function(e){return '<tr data-e="'+xs(e.no)+'"><td>'+xs(e.no)+'</td><td><b>'+xs(e.name)+'</b><br><small>'+xs(e.prof)+'</small></td><td>'+xs(e.eid||'—')+'</td><td>'+(e.ex?fd(e.ex):'—')+'</td><td>'+xs(e.exr||'—')+'</td><td>'+rjSel(e)+'</td><td><button class="bt o" data-restore="'+xs(e.no)+'">↩ Restore</button></td></tr>'}).join('')||'<tr><td colspan="6">No ex employees</td></tr>')+'</table></div>';
+ CSV=[['Emp','Name','Position','Emirates ID','Mobile','Last working date','Reason','Rejoin Status','GM Cancellation Status','GL Cancellation Status']].concat(L.map(function(e){return[e.no,e.name,e.prof||'',e.eid||'',e.mob||'',e.ex||'',e.exr||'',e.rj||'',e.gmc||'',e.glc||'']}));
+ return '<div class="sh"><button class="bk2" data-s="dash">←</button><h1>Ex Employees</h1></div><div class="sub">'+L.length+' cancelled</div><div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, Emirates ID, mobile…" value="'+xs(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button></div><div class="pn"><table><tr><th>Emp</th><th>Name</th><th>Emirates ID</th><th>Last working date</th><th>Reason</th><th>Rejoin Status</th><th>GM Cancellation Status</th><th>GL Cancellation Status</th><th></th></tr>'+
+ (L.map(function(e){return '<tr data-e="'+xs(e.no)+'"><td>'+xs(e.no)+'</td><td><b>'+xs(e.name)+'</b><br><small>'+xs(e.prof)+'</small></td><td>'+xs(e.eid||'—')+'</td><td>'+(e.ex?fd(e.ex):'—')+'</td><td>'+xs(e.exr||'—')+'</td><td>'+rjSel(e)+'</td><td>'+rjSel(e,'gmc')+'</td><td>'+rjSel(e,'glc')+'</td><td><button class="bt o" data-restore="'+xs(e.no)+'">↩ Restore</button></td></tr>'}).join('')||'<tr><td colspan="6">No ex employees</td></tr>')+'</table></div>';
 }
 var x0=render0;render0=function(){
  if(ROLE==='admin'&&V==='ex'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v==='ex')});$('#mn').innerHTML=exView();var q=$('#q');if(q){q.focus();q.setSelectionRange(Q.length,Q.length)}return}
