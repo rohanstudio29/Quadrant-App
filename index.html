@@ -2484,6 +2484,70 @@ window.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.clo
 setInterval(function(){if(!nav)return;if(isA()){if(!nb.isConnected)nav.appendChild(nb)}else nb.remove()},800);
 })();
 </script>
+<style id="ins-style">
+#insbar{position:fixed;left:0;right:0;bottom:16px;z-index:91;display:none;justify-content:center;gap:10px;pointer-events:none}
+#insbar button{pointer-events:auto;padding:13px 22px;border-radius:30px;border:2px solid #c9a24b;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 8px 22px #0006}
+#ins{position:fixed;inset:0;z-index:236;background:#000a;overflow:auto;padding:12px;display:flex}
+#ins .p{margin:auto;width:100%;max-width:760px;background:#f6faf7;color:#122;border-radius:18px;border:3px solid #c9a24b;padding:18px}
+#ins h2{margin:0 0 8px;color:#0b3d20}#ins .tabs{display:flex;gap:8px}#ins .tabs button{flex:1;padding:12px;border-radius:12px 12px 0 0;border:0;font-weight:800;background:#dde6df;color:#345;cursor:pointer}#ins .tabs button.on{background:#0b3d20;color:#f7e7b4}
+#ins .c{background:#fff;border:1px solid #dde6df;border-radius:14px;padding:12px;margin-top:10px}#ins .c>b{color:#0b3d20;display:block;margin-bottom:6px}
+#ins .gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+#ins input:not([type=checkbox]),#ins select{width:100%;padding:9px;border:1.5px solid #bccbc0;border-radius:9px;background:#fff;color:#122;font:inherit}
+#ins .ls{max-height:220px;overflow:auto;border:1px solid #dde6df;border-radius:10px;margin-top:6px}#ins .ls label{display:flex;gap:9px;padding:7px 10px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}
+#ins .bt{margin:8px 6px 0 0}
+</style>
+<div id="insbar"><button type="button" data-ins="add" style="background:#15703a">➕ Addition</button><button type="button" data-ins="del" style="background:#c62828">➖ Deletion</button></div>
+<script id="v-ins">
+(function(){
+var bar=document.getElementById('insbar'),lg=document.getElementById('lg'),NAME={med:'Group Medical',life:'Group Life'};
+var NF=[['name','Full name','text'],['pp','Passport number','text'],['eid','Emirates ID / application no.','text'],['dob','Date of birth','date'],['nat','Nationality','text'],['gender','Gender','text'],['prof','Position','text'],['join','Joining date','date']];
+var pol,tab,S,o,box;
+setInterval(function(){var on=isA()&&NAME[V]&&!(lg&&lg.getClientRects().length&&getComputedStyle(lg).display!=='none');bar.style.display=on?'flex':'none'},600);
+function el(tag,text,cls,par){var e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(par||box).appendChild(e);return e}
+function btn(text,fn,cls,par){var b=el('button',text,cls||'bt',par);b.type='button';b.onclick=fn;return b}
+function inp(ph,type,val,par){var i=el('input','','',par);i.type=type;i.placeholder=ph;i.title=ph;i.value=val||'';return i}
+function all(){return D.concat(typeof X==='undefined'?[]:X)}
+async function save(){try{await sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'ins_'+pol,data:S}])});return true}catch(x){toast('⚠️ Save failed: '+x.message);return false}}
+async function open(p,t){if(!isA()||document.getElementById('ins'))return;pol=p;tab=t;
+ o=document.createElement('div');o.id='ins';box=document.createElement('div');box.className='p';o.appendChild(box);document.body.appendChild(o);el('h2','Loading…');btn('Close',function(){o.remove()},'bt o');
+ try{var r=await sb('/rest/v1/app_settings?key=eq.ins_'+pol+'&select=data');S=(r&&r[0]&&r[0].data)||{};['add','del'].forEach(function(k){S[k]=S[k]||{who:[],fresh:[],date:''}});S.to=S.to||{name:'',email:'',wa:''};draw()}
+ catch(x){box.textContent='';el('h2','Could not load. Check the internet and try again.');btn('Close',function(){o.remove()},'bt o')}}
+/* rows for the message, the file and the print */
+function rows(){var d=S[tab];return d.who.map(function(n){var e=all().find(function(x){return String(x.no)===n})||{no:n};return{no:n,name:e.name||'',pp:e.pp||'',eid:e.eid||'',dob:e.dob||'',nat:e.nat||'',gender:e.gender||'',prof:e.prof||'',join:e.join||''}}).concat(tab==='add'?d.fresh.map(function(f){return Object.assign({no:'New'},f)}):[])}
+function title(){return NAME[pol]+' - '+(tab==='add'?'Addition':'Deletion')+' Request'}
+function message(){var R=rows(),d=S[tab];return 'Dear '+(S.to.name||'Team')+',\n\nPlease '+(tab==='add'?'add the following member(s) to':'delete the following member(s) from')+' our '+NAME[pol]+' policy'+(d.date?' with effect from '+d.date:'')+'.\n\n'+R.map(function(r,i){return(i+1)+'. '+r.name+(r.no!=='New'?' (Emp '+r.no+')':' (New joiner)')+(r.pp?' | Passport: '+r.pp:'')+(r.eid?' | EID: '+r.eid:'')+(r.dob?' | DOB: '+r.dob:'')+(r.nat?' | '+r.nat:'')}).join('\n')+'\n\nThe required documents will follow with this request. Kindly confirm.\n\nRegards,\nQuadrant Catering Services LLC'}
+function csvFile(){var H=['Emp No','Full name','Passport','Emirates ID','Date of birth','Nationality','Gender','Position','Joining date'];
+ var q=function(v){v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ var text='\ufeff'+[H].concat(rows().map(function(r){return[r.no,r.name,r.pp,r.eid,r.dob,r.nat,r.gender,r.prof,r.join]})).map(function(a){return a.map(q).join(',')}).join('\r\n');
+ return new File([text],(pol==='med'?'Group_Medical_':'Group_Life_')+(tab==='add'?'Addition':'Deletion')+'.csv',{type:'text/csv'})}
+function download(){var f=csvFile(),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+function ready(){if(!rows().length){toast('Select or add at least one person');return false}save();return true}
+function draw(){var d=S[tab];box.textContent='';el('h2',(pol==='med'?'🏥 ':'❤️ ')+NAME[pol]);
+ var tabs=el('div','','tabs');[['add','➕ Addition'],['del','➖ Deletion']].forEach(function(t){btn(t[1],function(){tab=t[0];draw()},tab===t[0]?'on':'',tabs)});
+ var c=el('div','','c');el('b','Send to (insurance / company)','',c);var g=el('div','','gr',c);
+ var n=inp('Contact / company name','text',S.to.name,g),m=inp('Email','email',S.to.email,g),w=inp('WhatsApp with country code, e.g. 9715…','tel',S.to.wa,g),dt=inp('Effective date','date',d.date,g);
+ n.oninput=function(){S.to.name=n.value};m.oninput=function(){S.to.email=m.value.trim()};w.oninput=function(){S.to.wa=w.value};dt.onchange=function(){d.date=dt.value};
+ var c2=el('div','','c'),head=el('b','','',c2);function count(){head.textContent='Select employees ('+d.who.length+' selected)'}
+ var q=inp('Search name or Emp No','search','',c2),ls=el('div','','ls',c2);
+ (tab==='add'?D:all()).forEach(function(e){var l=el('label','','',ls),i=el('input','','',l);i.type='checkbox';i.checked=d.who.indexOf(String(e.no))>=0;el('span',e.no+' · '+e.name+(e.ex?' (ex-employee)':''),'',l);
+  i.onchange=function(){d.who=d.who.filter(function(x){return x!==String(e.no)});if(i.checked)d.who.push(String(e.no));count()}});
+ q.oninput=function(){var v=q.value.toLowerCase();[].forEach.call(ls.children,function(l){l.style.display=l.textContent.toLowerCase().indexOf(v)<0?'none':''})};count();
+ if(tab==='add'){var c3=el('div','','c');el('b','New person (not in the app yet)','',c3);var g3=el('div','','gr',c3),F={};
+  NF.forEach(function(f){var w3=el('label','','',g3);el('small',f[1],'',w3);F[f[0]]=inp(f[1],f[2],'',w3)});
+  btn('+ Add to list',function(){if(!F.name.value.trim())return toast('Enter the full name');var it={};NF.forEach(function(f){it[f[0]]=F[f[0]].value.trim()});d.fresh.push(it);save();draw()},'bt',c3);
+  d.fresh.forEach(function(f,i){var r=el('div',f.name+(f.pp?' · '+f.pp:''),'',c3);btn('✕ Remove',function(){d.fresh.splice(i,1);save();draw()},'bt o',r)})}
+ var c4=el('div','','c');el('b','Send','',c4);
+ btn('✉️ Email',function(){if(!ready())return;location.href='mailto:'+encodeURIComponent(S.to.email)+'?subject='+encodeURIComponent(title()+' - Quadrant Catering')+'&body='+encodeURIComponent(message())},'bt',c4);
+ btn('🟢 WhatsApp',function(){if(!ready())return;window.open('https://wa.me/'+S.to.wa.replace(/\D/g,'').replace(/^00/,'')+'?text='+encodeURIComponent(message()),'_blank')},'bt',c4);
+ btn('⬇ Excel file (CSV)',function(){if(ready())download()},'bt o',c4);
+ if(navigator.canShare)btn('📎 Share file',async function(){if(!ready())return;var f=csvFile();if(!navigator.canShare({files:[f]}))return download();try{await navigator.share({files:[f],title:title(),text:message()})}catch(x){if(x.name!=='AbortError')download()}},'bt o',c4);
+ btn('🖨 Print letter',function(){if(!ready())return;var h=document.createElement('div');h.textContent=message();qPrint(title(),'<h1>'+title()+'</h1><p style="white-space:pre-wrap;font-size:12px">'+h.innerHTML+'</p>')},'bt o',c4);
+ btn('Save draft',async function(){if(await save())toast('Saved')},'bt o');
+ btn('Clear list',function(){if(confirm('Clear the selected people in this tab?')){d.who=[];d.fresh=[];d.date='';save();draw()}},'bt o');
+ btn('Close',function(){o.remove()},'bt o')}
+window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-ins]');if(!t)return;ev.stopPropagation();open(V,t.dataset.ins)},true);
+})();
+</script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
