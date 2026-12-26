@@ -570,7 +570,7 @@ async function login(){const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').va
 if(!u||!p)return bad('Enter your username and password');$('#le').textContent='Signing in…';
 try{
 if(u==='admin'||u.includes('@')){if(u==='admin'&&/PUT-YOUR/.test(ADMIN_EMAIL))return bad('Set ADMIN_EMAIL in index.html first');const j=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:u==='admin'?ADMIN_EMAIL:u,password:p})});SBT=j.access_token;const rows=await sb('/rest/v1/employees?select=data&order=emp_no');D.splice(0,D.length,...rows.map(r=>r.data));USER={role:'admin',name:'Administrator'}}
-else if(/^\d+$/.test(u)){const r=await sb('/rest/v1/rpc/employee_login',{method:'POST',body:JSON.stringify({p_no:Number(u),p_pw:p})});if(!r)return bad();D.splice(0,D.length,r);USER={role:'emp',no:r.no,name:r.name}}
+else if(/^\d+$/.test(u)){const r=await sb('/rest/v1/rpc/employee_login',{method:'POST',body:JSON.stringify({p_no:Number(u),p_pw:p})});if(!r)return bad();D.splice(0,D.length,r);USER={role:'emp',no:r.no,name:r.name};window.BDP={p_no:Number(u),p_pw:p}}
 else return bad('Admin: type admin. Employees: use your Emp No.');
 const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.data);if(!ns.length&&isA()){loadN();if(N.length)saveN()}
 }catch(e){SBT=null;USER=null;return bad(/too many/i.test(e.message)?'⏳ Too many attempts. Try again in 15 minutes.':(/fetch|network/i.test(e.message)?'No internet connection':null))}
@@ -2395,6 +2395,39 @@ var nav=document.getElementById('nvs'),lg=document.getElementById('lg');
 var nb=document.createElement('button');nb.type='button';nb.className='nv';nb.id='tsnav';nb.textContent='⏰ Reminders';
 window.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('#tsnav')){ev.stopPropagation();open()}},true);
 setInterval(function(){if(!nav)return;if(isA()){if(!nb.isConnected)nav.appendChild(nb)}else nb.remove()},800);
+})();
+</script>
+<style id="bd-style">
+#bdw{position:fixed;inset:0;z-index:245;background:#000b;display:flex;padding:16px;overflow:auto}
+#bdw .p{margin:auto;width:100%;max-width:420px;background:linear-gradient(160deg,#fff8e1,#fff);color:#122;border:4px solid #c9a24b;border-radius:22px;padding:22px;text-align:center}
+#bdw h2{margin:6px 0;color:#0b3d20;font:italic 800 28px Georgia,serif}#bdw .r{border-radius:14px;background:#0b3d20;color:#f7e7b4;padding:12px;margin-top:10px;font-weight:800;line-height:1.5}#bdw .r.t{background:#eef5f0;color:#0b3d20}
+</style>
+<script id="v-bday">
+(function(){
+var shown=false;
+function md(off){var d=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Dubai'}));d.setDate(d.getDate()+off);return ('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function show(list,me){
+ if(!list.length||document.getElementById('bdw'))return;
+ var o=document.createElement('div');o.id='bdw';var b=document.createElement('div');b.className='p';o.appendChild(b);
+ function add(tag,text,cls){var e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;b.appendChild(e);return e}
+ add('div','🎂🎉').style.fontSize='48px';add('h2','Birthday Reminder');
+ list.sort(function(a,c){return a.day-c.day}).forEach(function(x){
+  var mine=String(x.no)===String(me);
+  add('div',x.day===0?(mine?'Happy Birthday, '+x.name+'! Wishing you health and happiness.':'Today is '+x.name+"'s birthday. Happy Birthday!"):(mine?'Tomorrow is your birthday, '+x.name+'!':'Tomorrow is '+x.name+"'s birthday."),x.day===0?'r':'r t')});
+ var ok=add('button','OK','bt');ok.type='button';ok.style.cssText='margin-top:16px;width:100%';ok.onclick=function(){o.remove()};
+ document.body.appendChild(o)}
+async function check(){
+ var u=null;try{u=JSON.parse(sessionStorage.u||'null')}catch(e){}
+ var admin=isA();if(!admin&&!(u&&u.role==='emp')){shown=false;return}
+ if(shown||document.getElementById('fopen'))return;
+ var list=[];
+ if(admin){if(!D.length)return;shown=true;
+  D.forEach(function(e){if(!e.dob||e.ex)return;var k=String(e.dob).slice(5);[0,1].forEach(function(n){if(k===md(n))list.push({no:e.no,name:e.name,day:n})})})}
+ else{shown=true;
+  try{if(window.BDP){list=await sb('/rest/v1/rpc/birthdays_soon',{method:'POST',body:JSON.stringify(window.BDP)})||[];window.BDP=null;sessionStorage.bd=JSON.stringify({on:md(0),list:list})}
+   else{var c=JSON.parse(sessionStorage.bd||'null');if(c&&c.on===md(0))list=c.list}}catch(e){return}}
+ show(list,u&&u.no)}
+setInterval(check,3000);
 })();
 </script>
 </body></html><style id="v5">
