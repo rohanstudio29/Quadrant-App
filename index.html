@@ -486,6 +486,7 @@ window.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||t.d
 const ciSpec=()=>{const a=[['Emp','no'],['Name','']];
  if(V==='alerts')return a.concat([['Document','doc'],['Expiry','exp'],['Status','']]);
  if(V==='ex')return a.concat([['Position','prof'],['Emirates ID','eid'],['Mobile','mob'],['Last working date','ex'],['Reason','exr'],['Rejoin Status','rj'],['GM Cancellation Status','gmc'],['GL Cancellation Status','glc']]);
+ if(V==='scard')return a.concat([['Provider','scProv'],['Status','scSt'],['Card last 4','scLast'],['Reference ID','scRef'],['IBAN','scIban'],['Issue date','scIss'],['Expiry','scExp'],['Remarks','scRem']]);
  const x=SEC.find(c=>c[0]===V);if(!x)return a;
  x[4].forEach(c=>a.push([c[0],c[1]]));if(x[5])a.push(['Status','']);
  if(TRID.includes(V))a.push(['Training Status',V+'St'],['Trained By',V+'By']);return a};
@@ -504,6 +505,9 @@ async function ciRun(file){
    if(k==='exp'){const d=DOCS.find(x=>nrm(x[0])===nrm(get('doc')));if(!d)return;k=d[1]}
    if(dates.has(k)||k==='exp'){let t=v;if(us)t=t.replace(/^(\d{1,2})\/(\d{1,2})\//,'$2/$1/');const d=pd(t);if(!d){bad.push('Emp '+no+': bad date '+v);return}v=d}
    else if(/^\d(\.\d+)?E\+\d+$/i.test(v)){bad.push('Emp '+no+': Excel broke the number '+v);return}
+   else if(k==='scLast'){const n=v.replace(/\D/g,'');if(!n){bad.push('Emp '+no+': card digits missing in '+v);return}v=n.slice(-4).padStart(4,'0')}
+   else if(k==='scSt'){const m=window.scSTS.find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown card status '+v);return}v=m}
+   else if(/^sc(Prov|Ref|Iban|Rem)$/.test(k)&&!/^\s*AE/i.test(v)&&/\d{15,19}/.test(v.replace(/[\s-]/g,''))){bad.push('Emp '+no+': full card number not allowed');return}
    else if(XOPT[k]){const m=Object.keys(XOPT[k]).find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown status '+v);return}v=m}
    else if(/St$/.test(k)&&k.length<7){const m=Object.keys(TRS).find(o=>nrm(o)===nrm(v));if(!m){bad.push('Emp '+no+': unknown status '+v);return}v=m}
    const cur=changed.get(e)||{};if(v===String((k in cur?cur[k]:e[k])||''))return;
@@ -3331,6 +3335,7 @@ var TYPES=[['new','Apply for a new salary card'],['lost','Replace a lost / stole
  ['c_salary','Complaint: salary not received'],['c_blocked','Complaint: card blocked / not working'],['c_atm','Complaint: ATM problem (no cash / card kept)'],
  ['c_pin','Complaint: PIN problem'],['c_deduct','Complaint: wrong or unknown deduction'],['c_other','Complaint: other']];
 var filter='all';
+window.scSTS=STS;
 function h(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function emp(no){return D.find(function(e){return String(e.no)===String(no)})}
 function has(e){return ['scProv','scSt','scLast','scRef','scIban','scIss','scExp','scRem'].some(function(k){return String(e[k]||'').trim()!==''})}
@@ -3355,7 +3360,7 @@ function adminPage(){var q=Q.toLowerCase();
  var L=D.filter(function(e){if(q&&[e.name,e.no,e.scProv,e.scLast,e.scRef,e.scIban].join(' ').toLowerCase().indexOf(q)<0)return false;
   if(filter==='none')return !has(e);if(filter==='applied')return e.scSt==='Applied';if(filter==='problem')return /Blocked|Lost|Damaged|Expired/.test(e.scSt||'')||(days(e.scExp)!==null&&days(e.scExp)<0);return true});
  CSV=[['Emp','Name','Provider','Status','Card last 4','Reference ID','IBAN','Issue date','Expiry','Remarks']].concat(L.map(function(e){return[e.no,e.name,e.scProv||'',e.scSt||'',e.scLast||'',e.scRef||'',e.scIban||'',e.scIss||'',e.scExp||'',e.scRem||'']}));
- return head(L.length+' of '+D.length+' employees')+'<div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, last 4 digits, IBAN…" value="'+h(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button><button class="bt o" data-cardset>⚙️ Send-to contacts</button></div>'+
+ return head(L.length+' of '+D.length+' employees')+'<div class="tb"><input class="s" id="q" placeholder="Search name, Emp No, last 4 digits, IBAN…" value="'+h(Q)+'"><button class="bt o" id="csv">⬇ Export CSV</button><button type="button" class="bt o" data-cimp>⬆ Import CSV</button><button class="bt o" data-cardset>⚙️ Send-to contacts</button></div>'+
  '<div class="chp">'+[['all','All'],['none','No card details'],['applied','Applied'],['problem','Blocked / lost / expired']].map(function(f){return '<span class="'+(filter===f[0]?'on':'')+'" data-cardf="'+f[0]+'">'+f[1]+'</span>'}).join('')+'</div>'+
  '<div class="pn" style="overflow:auto"><table><tr><th>Emp</th><th>Name</th><th>Provider</th><th>Card</th><th>Status</th><th>Expiry</th><th>Actions</th></tr>'+L.map(function(e){return '<tr data-e="'+h(e.no)+'"><td>'+h(e.no)+'</td><td><b>'+h(e.name)+'</b></td><td>'+h(e.scProv||'—')+'</td><td>'+(e.scLast?'•••• '+h(e.scLast):'—')+'</td><td>'+h(e.scSt||'—')+'</td><td>'+(e.scExp?bd(e.scExp)+' '+h(fd(e.scExp)):'—')+'</td><td style="white-space:nowrap"><button class="bt o" data-cardedit="'+h(e.no)+'">✏️ Details</button> <button class="bt" data-card="'+(has(e)?'c_salary':'new')+'" data-no="'+h(e.no)+'">✉️ Apply / Complaint</button></td></tr>'}).join('')+'</table></div>'}
 var r0=render0;render0=function(){
