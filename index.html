@@ -2216,7 +2216,14 @@ var CSS='@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box;-webkit-pri
 'h1{font-size:17px;margin:8px 0;color:#0b3d20;text-transform:uppercase}h2,h3{color:#0b3d20;margin:8px 0}table{width:100%;border-collapse:collapse}th{background:#0b3d20;color:#fff;text-align:left}th,td{border:1px solid #c8d3cc;padding:5px 7px;vertical-align:top}tr{break-inside:avoid}tbody tr:nth-child(even){background:#f3f7f4}small{display:block;color:#666}'+
 '.tmg,.tm{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.tmc{border:2px solid #c9a24b;border-radius:8px;overflow:hidden;break-inside:avoid;padding-bottom:6px;text-align:center;margin-bottom:8px}.tmp{position:relative;height:170px}.tmi{position:absolute;inset:0;background:center 15%/cover no-repeat}.lead{width:220px;margin:0 auto 12px}'+
 '.f{display:inline-block;width:32%;border-bottom:1px solid #ddd;padding:5px;vertical-align:top}img{max-width:100%}.ft{margin-top:26px;display:flex;justify-content:space-between;color:#333}.ft span{border-top:1px solid #555;padding-top:4px;width:200px;text-align:center}';
+/* every print asks for the page direction first */
 function doc(title,body,css){
+ var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:270;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
+ var bx=document.createElement('div');bx.style.cssText='background:#fff;border:3px solid #c9a24b;border-radius:18px;padding:20px;width:100%;max-width:340px;color:#122';bx.innerHTML='<h3 style="margin:0 0 8px;color:#0b3d20">Page layout</h3>';o.appendChild(bx);
+ [['portrait','▯ Portrait (standing)'],['landscape','▭ Landscape (wide)'],['','Cancel']].forEach(function(m){var q=document.createElement('button');q.type='button';q.className=m[0]?'bt':'bt o';q.textContent=m[1];q.style.cssText='display:block;width:100%;margin-top:9px';
+  q.onclick=function(){o.remove();if(!m[0])return;var tall=m[0]==='portrait';send(title,body,(css||'')+'@page{size:A4 '+m[0]+'}.pg img{max-height:'+(tall?'215mm':'135mm')+'}'+(tall?'body{font-size:10.5px}th,td{padding:4px 5px}.tmg,.tm{grid-template-columns:repeat(4,1fr)}.f{width:49%}':''))};bx.appendChild(q)});
+ document.body.appendChild(o)}
+function send(title,body,css){
  var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);
  var d=f.contentDocument;d.open();d.write('<!doctype html><meta charset="utf-8"><title>Quadrant - '+esc(title)+'</title><style>'+CSS+(css||'')+'</style><div class="hd"><img src="'+LOGO+'"><div><b>Quadrant Catering Services LLC</b>Staff Manager</div><div class="r">Printed on<br>'+new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+'</div></div>'+body);d.close();
  var imgs=[].slice.call(d.images);
@@ -2430,6 +2437,51 @@ async function check(){
    else{var c=JSON.parse(sessionStorage.bd||'null');if(c&&c.on===md(0))list=c.list}}catch(e){return}}
  show(list,u&&u.no)}
 setInterval(check,3000);
+})();
+</script>
+<style id="rq-style">
+#side #rqnav{background:transparent!important;border:0!important;color:#eafff1!important;display:flex!important;align-items:center;gap:10px;width:100%;padding:11px 16px;border-radius:12px;font:inherit;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer}
+#side #rqnav:hover{background:#ffffff22!important}
+#rqd{position:fixed;inset:0;z-index:235;background:#000a;overflow:auto;padding:14px;display:flex}
+#rqd .p{margin:auto;width:100%;max-width:900px;background:#f6faf7;color:#122;border-radius:18px;border:3px solid #c9a24b;padding:18px}
+#rqd h2{margin:0 0 6px;color:#0b3d20}#rqd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px;align-items:start}
+#rqd .c{background:#fff;border:1px solid #dde6df;border-radius:14px;overflow:hidden}#rqd .c h3{margin:0;background:#0b3d20;color:#f7e7b4;padding:10px 14px;font-size:15px}
+#rqd .c>div{padding:8px 14px}#rqd .c>div.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}#rqd h4{margin:4px 0;color:#0b3d20;border-bottom:3px solid #c9a24b;padding-bottom:4px}#rqd .l{padding:6px 0;border-bottom:1px solid #eef2ef;font-size:14px;overflow-wrap:anywhere}#rqd .l b{color:#0b3d20}
+#rqd .bt{margin:6px 6px 6px 0}#rqd input,#rqd textarea{width:100%;padding:10px;margin:6px 0;border:1.5px solid #bccbc0;border-radius:10px;background:#fff;color:#122;font:inherit}
+</style>
+<script id="v-req">
+(function(){
+var L=[],o,box;
+function el(tag,text,cls,par){var e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(par||box).appendChild(e);return e}
+function btn(text,fn,cls,par){var b=el('button',text,cls||'bt',par);b.type='button';b.onclick=fn;return b}
+function h(v){var d=document.createElement('div');d.textContent=v;return d.innerHTML}
+function close(){o.remove()}
+async function save(list){try{await sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'reqdocs',data:{list:list}}])});L=list;return true}catch(x){toast('⚠️ Save failed: '+x.message);return false}}
+/* lines with "Label: value" show as fields, other lines as a numbered list */
+function lines(x,par){var n=0;x.b.split('\n').forEach(function(t){if(!t.trim())return;var d=el('div','','l',par),m=t.match(/^([^:]{1,40}):\s*(.*)$/);if(m){el('b',m[1]+': ','',d);el('span',m[2]||'—','',d)}else d.textContent=(++n)+'. '+t})}
+function list(){box.textContent='';el('h2','📋 List of Required Documents');
+ btn('+ New section',function(){edit()});if(L.length)btn('🖨 Print all',function(){print(L)},'bt o');btn('Close',close,'bt o');
+ if(!L.length)el('p','No list yet. Run required_docs.sql once in Supabase, or add a new section.');
+ var g=el('div','','g'),done=new Set();
+ /* "Name: Addition" and "Name: Deletion" share one card, side by side */
+ function pre(x){var m=x.t.match(/^(.*):\s*(Addition|Deletion)$/i);return m?m[1]:null}
+ function actions(x,i,par){btn('✏️ Edit',function(){edit(i)},'bt o',par);btn('🖨 Print',function(){print([x])},'bt o',par);
+  btn('Delete',async function(){if(confirm('Delete "'+x.t+'"?')&&await save(L.filter(function(y){return y!==x})))list()},'bt d',par)}
+ L.forEach(function(x,i){if(done.has(i))return;var p=pre(x),j=p?L.findIndex(function(y,n){return n>i&&!done.has(n)&&pre(y)===p}):-1,c=el('div','','c',g);
+  if(j<0){el('h3',x.t,'',c);var body=el('div','','',c);lines(x,body);actions(x,i,body);return}
+  done.add(j);c.style.gridColumn='1/-1';el('h3',p,'',c);var two=el('div','','two',c);
+  [i,j].forEach(function(n){var col=el('div','','',two);el('h4',L[n].t.split(':').pop().trim(),'',col);lines(L[n],col);actions(L[n],n,col)});
+  btn('🖨 Print both',function(){print([x,L[j]])},'bt',el('div','','',c))})}
+function edit(i){box.textContent='';var x=L[i]||{t:'',b:''};el('h2',i===undefined?'New section':'Edit section');
+ var t=el('input');t.value=x.t;t.placeholder='Title';var a=el('textarea');a.rows=14;a.value=x.b;a.placeholder='One item per line. For a detail, write  Label: value';
+ var sv=btn('Save',async function(){if(!t.value.trim())return toast('Enter a title');var n=L.slice(),item={t:t.value.trim(),b:a.value.trim()};if(i===undefined)n.push(item);else n[i]=item;sv.disabled=true;if(await save(n))list();else sv.disabled=false});btn('Back',list,'bt o')}
+function print(items){qPrint('Required Documents',items.map(function(x){var n=0;return'<h3>'+h(x.t)+'</h3><table>'+x.b.split('\n').filter(function(t){return t.trim()}).map(function(t){var m=t.match(/^([^:]{1,40}):\s*(.*)$/);return m?'<tr><td style="width:30%"><b>'+h(m[1])+'</b></td><td>'+h(m[2])+'</td></tr>':'<tr><td colspan="2">'+(++n)+'. '+h(t)+'</td></tr>'}).join('')+'</table>'}).join(''))}
+async function open(){if(!isA()||document.getElementById('rqd'))return;
+ o=document.createElement('div');o.id='rqd';box=document.createElement('div');box.className='p';o.appendChild(box);document.body.appendChild(o);el('h2','Loading…');btn('Close',close,'bt o');
+ try{var r=await sb('/rest/v1/app_settings?key=eq.reqdocs&select=data');L=(r&&r[0]&&r[0].data.list)||[];list()}catch(x){box.textContent='';el('h2','Could not load the list. Check the internet and try again.');btn('Close',close,'bt o')}}
+var nav=document.getElementById('nvs'),nb=document.createElement('button');nb.type='button';nb.className='nv';nb.id='rqnav';nb.textContent='📋 Required Documents';
+window.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('#rqnav')){ev.stopPropagation();open()}},true);
+setInterval(function(){if(!nav)return;if(isA()){if(!nb.isConnected)nav.appendChild(nb)}else nb.remove()},800);
 })();
 </script>
 </body></html><style id="v5">
