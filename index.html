@@ -2315,6 +2315,8 @@ body.in #mn{margin-left:230px}
 }
 </style>
 <style id="ts-style">
+#side #tsnav{background:transparent!important;border:0!important;color:#eafff1!important;display:flex!important;align-items:center;gap:10px;width:100%;padding:11px 16px;border-radius:12px;font:inherit;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;opacity:1!important}
+#side #tsnav:hover{background:#ffffff22!important}
 #trsch{position:fixed;inset:0;z-index:235;background:#000a;overflow:auto;padding:14px;display:flex}
 #trsch .p{margin:auto;width:100%;max-width:720px;background:#fff;color:#122;border-radius:18px;border:3px solid #c9a24b;padding:18px}
 #trsch h2,#trsch h3{color:#0b3d20;margin:0 0 8px}#trsch label{display:block;font-size:12px;font-weight:700;color:#456;margin-top:8px}
@@ -2328,7 +2330,8 @@ body.in #mn{margin-left:230px}
 </style>
 <script id="v-sched">
 (function(){
-var TY={fs:'Food Safety',pic:'PIC Training',fa:'First Aid',fire:'Fire Safety',chem:'Chemical Handling',other:'Other'};
+var TY={fs:'Food Safety',pic:'PIC Training',fa:'First Aid',fire:'Fire Safety',chem:'Chemical Handling',meet:'Meeting',renew:'Document renewal',other:'Other'};
+var TR=['fs','pic','fa','fire','chem'];
 var L=[],o,box;
 function el(tag,text,cls,par){var e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(par||box).appendChild(e);return e}
 function btn(text,fn,cls,par){var b=el('button',text,cls||'bt',par);b.type='button';b.onclick=fn;return b}
@@ -2348,39 +2351,39 @@ function tag(t){var n=left(t);return t.done?['Completed','#1f8f3f']:n<0?['Date p
 function head(t){var d=new Date(t.date+'T00:00'),g=tag(t);
  return '<div class="hdx"><div class="dt"><b>'+d.getDate()+'</b>'+d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})+'</div><div style="flex:1"><div class="tt">'+h(t.title||TY[t.type])+'</div><div class="mt">'+['🕘 '+(t.time||'Time not set'),'🏢 '+(t.by||'Company not set'),t.place?'📍 '+t.place:'','👥 '+t.who.length].filter(Boolean).map(function(x){return'<span>'+h(x)+'</span>'}).join('')+'</div></div><em style="background:'+g[1]+'">'+g[0]+'</em></div>'}
 function table(t,sign){return '<table><tr><th>No</th><th>Emp</th><th>Name</th><th>Position</th>'+(sign?'<th style="width:28%">Signature</th>':'')+'</tr>'+t.who.map(function(n,i){var e=find(n)||{};return'<tr'+(sign?' style="height:30px"':'')+'><td>'+(i+1)+'</td><td>'+h(n)+'</td><td>'+h(e.name||'(not found)')+'</td><td>'+h(e.prof||'')+'</td>'+(sign?'<td></td>':'')+'</tr>'}).join('')+'</table>'}
-function list(){box.textContent='';el('h2','🗓️ Training Schedule');btn('+ New training',function(){form()});btn('Close',close,'bt o');
- if(!L.length)el('p','No training scheduled yet.');
+function list(){box.textContent='';el('h2','⏰ Reminders');btn('+ New reminder',function(){form()});btn('Close',close,'bt o');
+ if(!L.length)el('p','No reminders yet.');
  L.slice().sort(function(a,b){return(a.done?1:0)-(b.done?1:0)||a.date.localeCompare(b.date)}).forEach(function(t){
   var c=el('div','','c');c.innerHTML=head(t);
   btn('👁 Preview',function(){preview(t)},'bt',c);btn('Edit',function(){form(t)},'bt o',c);
-  if(!t.done&&t.type!=='other')btn('✔ Mark as trained',function(){trained(t)},'bt o',c);
+  if(!t.done&&TR.indexOf(t.type)>=0)btn('✔ Mark as trained',function(){trained(t)},'bt o',c);
   if(t.done)btn('↩ Reopen',async function(){if(await save(L.map(function(x){return x.id===t.id?Object.assign({},x,{done:false}):x}))){list();badge()}},'bt o',c);
-  btn('Delete',async function(){if(confirm('Delete this training?')&&await save(L.filter(function(x){return x.id!==t.id}))){list();badge()}},'bt d',c)})}
+  btn('Delete',async function(){if(confirm('Delete this reminder?')&&await save(L.filter(function(x){return x.id!==t.id}))){list();badge()}},'bt d',c)})}
 function preview(t){box.textContent='';var c=el('div','','c');c.innerHTML=head(t)+'<div style="overflow:auto;margin-top:10px">'+table(t)+'</div>';btn('🖨 Print / PDF',function(){print(t)});btn('Back',list,'bt o')}
-function print(t){qPrint('Training Schedule','<h1>'+h(t.title||TY[t.type])+' Training</h1><p><b>Date:</b> '+h(nice(t.date))+' &nbsp; <b>Time:</b> '+h(t.time||'-')+' &nbsp; <b>Company:</b> '+h(t.by||'-')+' &nbsp; <b>Venue:</b> '+h(t.place||'-')+'</p>'+table(t,true))}
+function print(t){qPrint('Reminder','<h1>'+h(t.title||TY[t.type])+(TR.indexOf(t.type)>=0?' Training':'')+'</h1><p><b>Date:</b> '+h(nice(t.date))+' &nbsp; <b>Time:</b> '+h(t.time||'-')+' &nbsp; <b>Company:</b> '+h(t.by||'-')+' &nbsp; <b>Venue:</b> '+h(t.place||'-')+'</p>'+table(t,true))}
 /* ---------- alerts: training within 7 days ---------- */
 function soon(){return L.filter(function(t){return!t.done&&left(t)>=0&&left(t)<=7}).sort(function(a,b){return a.date.localeCompare(b.date)})}
-function badge(){var n=soon().length;nb.innerHTML='🗓️ Training Schedule'+(n?' <span style="background:#d6362f;color:#fff;border-radius:20px;padding:1px 8px;font-size:12px">'+n+'</span>':'')}
+function badge(){var n=soon().length;nb.innerHTML='⏰ Reminders'+(n?' <span style="background:#d6362f;color:#fff;border-radius:20px;padding:1px 8px;font-size:12px">'+n+'</span>':'')}
 function alertBox(){var S=soon();if(!S.length||document.getElementById('trsch'))return;
  o=document.createElement('div');o.id='trsch';box=document.createElement('div');box.className='p';o.appendChild(box);document.body.appendChild(o);
- el('h2','🔔 Upcoming training');S.forEach(function(t){el('div','','c').innerHTML=head(t)});btn('Open schedule',list);btn('OK',close,'bt o')}
+ el('h2','🔔 Upcoming reminders');S.forEach(function(t){el('div','','c').innerHTML=head(t)});btn('Open reminders',list);btn('OK',close,'bt o')}
 var warned=false;
 async function watch(){if(!isA()){warned=false;return}if(warned)return;warned=true;
  try{var r=await sb('/rest/v1/app_settings?key=eq.schedule&select=data');L=(r&&r[0]&&r[0].data.list)||[];badge();setTimeout(alertBox,1500)}catch(x){warned=false}}
 setInterval(watch,3000);
-function form(t){box.textContent='';el('h2',t?'Edit training':'New training');
+function form(t){box.textContent='';el('h2',t?'Edit reminder':'New reminder');
  function field(name,type,val){el('label',name);var i=el('input');i.type=type;i.value=val||'';return i}
- el('label','Training');var ty=el('select');Object.keys(TY).forEach(function(k){ty.add(new Option(TY[k],k))});ty.value=t?t.type:'fs';
- var title=field('Title (only if Other)','text',t&&t.title),date=field('Date','date',t&&t.date),time=field('Time','time',t&&t.time),by=field('Training company','text',t&&t.by),place=field('Venue','text',t&&t.place);
+ el('label','Type');var ty=el('select');Object.keys(TY).forEach(function(k){ty.add(new Option(TY[k],k))});ty.value=t?t.type:'fs';
+ var title=field('Title (for Meeting, Renewal, Other)','text',t&&t.title),date=field('Date','date',t&&t.date),time=field('Time','time',t&&t.time),by=field('Company (optional)','text',t&&t.by),place=field('Venue','text',t&&t.place);
  by.setAttribute('list','tsco');var dl=el('datalist');dl.id='tsco';trNames().forEach(function(n){dl.appendChild(new Option(n))});
  var picked=new Set((t?t.who:[]).map(String)),head=el('h3'),q=field('Search name or Emp No','text'),boxes={};
  function count(){head.textContent='People ('+picked.size+')'}
- btn('Add expired + 30 days',function(){if(ty.value==='other')return toast('Choose a training type first');D.forEach(function(e){var d=days(e[ty.value]);if(d!==null&&d<=30){var i=boxes[e.no];if(i){i.checked=true;picked.add(String(e.no))}}});count()},'bt o');
+ btn('Add expired + 30 days',function(){if(TR.indexOf(ty.value)<0)return toast('Choose a training type first');D.forEach(function(e){var d=days(e[ty.value]);if(d!==null&&d<=30){var i=boxes[e.no];if(i){i.checked=true;picked.add(String(e.no))}}});count()},'bt o');
  btn('Clear',function(){picked.clear();Object.keys(boxes).forEach(function(k){boxes[k].checked=false});count()},'bt o');
  var ls=el('div','','ls');D.forEach(function(e){var l=el('label','','',ls),i=el('input','','',l);i.type='checkbox';i.checked=picked.has(String(e.no));boxes[e.no]=i;el('span',who(e.no),'',l);i.onchange=function(){i.checked?picked.add(String(e.no)):picked.delete(String(e.no));count()}});
  q.oninput=function(){var v=q.value.toLowerCase();[].forEach.call(ls.children,function(l){l.style.display=l.textContent.toLowerCase().indexOf(v)<0?'none':''})};count();
- var sv=btn('Save',async function(){if(!date.value)return toast('Select the date');if(!picked.size)return toast('Select at least one person');
-  var item={id:t?t.id:Date.now(),type:ty.value,title:ty.value==='other'?title.value.trim():'',date:date.value,time:time.value,by:by.value.trim(),place:place.value.trim(),who:Array.from(picked),done:t?t.done:false};
+ var sv=btn('Save',async function(){if(!date.value)return toast('Select the date');if(!picked.size&&TR.indexOf(ty.value)>=0)return toast('Select at least one person');
+  var item={id:t?t.id:Date.now(),type:ty.value,title:TR.indexOf(ty.value)<0?title.value.trim():'',date:date.value,time:time.value,by:by.value.trim(),place:place.value.trim(),who:Array.from(picked),done:t?t.done:false};
   sv.disabled=true;if(await save(L.filter(function(x){return x.id!==item.id}).concat(item)))list();else sv.disabled=false});
  btn('Back',list,'bt o')}
 async function trained(t){if(!confirm('Set Training Status to Trained for '+t.who.length+' person(s)?'))return;
@@ -2389,7 +2392,7 @@ async function trained(t){if(!confirm('Set Training Status to Trained for '+t.wh
  list2.forEach(function(n){Object.assign(find(n.no),n)});render();
  if(await save(L.map(function(x){return x.id===t.id?Object.assign({},x,{done:true}):x}))){list();toast('Now update the new expiry dates')}}
 var nav=document.getElementById('nvs'),lg=document.getElementById('lg');
-var nb=document.createElement('button');nb.type='button';nb.className='nv';nb.id='tsnav';nb.textContent='🗓️ Training Schedule';
+var nb=document.createElement('button');nb.type='button';nb.className='nv';nb.id='tsnav';nb.textContent='⏰ Reminders';
 window.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('#tsnav')){ev.stopPropagation();open()}},true);
 setInterval(function(){if(!nav)return;if(isA()){if(!nb.isConnected)nav.appendChild(nb)}else nb.remove()},800);
 })();
