@@ -1801,7 +1801,7 @@ document.addEventListener('click',async function(ev){
 @media (prefers-reduced-motion:reduce){.xlights i,.xgold,.xmsg,.xban,}
 </style>
 <script id="v-fest">
-/* Festival themes: on from 2 days before until the festival ends.
+/* Festival themes: on only during the festival days.
    Fixed dates repeat every year. Lunar dates for 2027 and 2028 are estimates; check them against the patro and UAE announcements. */
 (function(){
 /* [key, start, end, title, subtitle, emblem, particle]  MM-DD = every year */
@@ -1843,7 +1843,7 @@ var now=new Date(),day=new Date(now.getFullYear(),now.getMonth(),now.getDate()),
 var want=new URLSearchParams(location.search).get('fest');
 F.forEach(function(f){if(want){if(f[0]===want)pick=f;return}
  [-1,0,1].forEach(function(k){var mk=function(v,y){var a=v.split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):new Date(y,a[0]-1,a[1])};
-  var y=now.getFullYear()+k,s=mk(f[1],y),e=mk(f[2],y);s.setDate(s.getDate()-2);if(!pick&&day>=s&&day<=e)pick=f})});
+  var y=now.getFullYear()+k,s=mk(f[1],y),e=mk(f[2],y);if(!pick&&day>=s&&day<=e)pick=f})});
 if(!pick)return;
 window.FEST=pick;
 var T=pick[3],S=pick[4];
@@ -2626,6 +2626,7 @@ function draw(){var d=S[tab];box.textContent='';el('h2',(pol==='med'?'ðŸ¥ ':'â
 window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-ins]');if(!t)return;ev.stopPropagation();open(V,t.dataset.ins)},true);
 })();
 </script>
+<script src="chat.js"></script>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
