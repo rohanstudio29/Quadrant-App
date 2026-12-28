@@ -1,10 +1,10 @@
 // Quadrant Staff App service worker: app shell only, always network-first.
 // Requests to other sites (Supabase) are never touched or cached.
-const V='qcs-v93';
+const V='qcs-v95';
 const SHELL=['./','./index.html','./chat.js?v=2','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith(".mp4"))return;
 e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('./index.html'))))});
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(c=>c.length?c[0].focus():self.clients.openWindow('./')))});
-self.addEventListener('push',e=>{const d=e.data?e.data.json():{};e.waitUntil(self.registration.showNotification(d.title||'Quadrant',{body:d.body,tag:'chat'+d.title,renotify:true,requireInteraction:!!d.call,vibrate:d.call?[800,400,800,400,800]:[300],icon:'./icons/icon-192.png'}))});
+self.addEventListener('notificationclick',e=>{const call=e.notification.data&&e.notification.data.call;e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(c=>{if(!c.length)return self.clients.openWindow(call?'./?call=1':'./');if(call)c[0].postMessage('answer');return c[0].focus()}))});
+self.addEventListener('push',e=>{const d=e.data?e.data.json():{};e.waitUntil(self.registration.showNotification(d.title||'Quadrant',{body:d.body,tag:'chat'+d.title,renotify:true,requireInteraction:!!d.call,data:{call:!!d.call},vibrate:d.call?[800,400,800,400,800]:[300],icon:'./icons/icon-192.png'}))});
