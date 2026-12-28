@@ -2724,7 +2724,7 @@ q('cp').onclick=function(e){
 };
 q('cp').onkeydown=function(e){if(e.key==='Enter'&&e.target.id==='ci')sendMsg()};
 
-var clock,since=0,facing='user',TURN=[]; /* add TURN server here: {urls:'turn:HOST:3478',username:'..',credential:'..'} */
+var clock,since=0,facing='user',TURN=[{urls:'stun:stun.relay.metered.ca:80'},{urls:['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'],username:'ff3391594c3a6289edce3f24',credential:'pAPutJrmYke4Z+lf'}];
 function status(t){q('cs').textContent=t}
 function screen(t,incoming,video){
  q('cc').hidden=false;if(video!==undefined)q('cc').classList.toggle('vid',!!video);q('cn').textContent=name(peer);q('cav').innerHTML=ini(name(peer));status(t);
