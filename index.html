@@ -2853,14 +2853,7 @@ var wait=0;new MutationObserver(function(){if(!wait)wait=requestAnimationFrame(f
 <script id="v-back">
 /* floating Back while scrolling, and green highlight for "Active" dropdowns */
 (function(){
-var st=document.createElement('style');st.textContent='#qbk{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:45;border:0;border-radius:24px;padding:11px 18px;background:#0b5d32;color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 12px #0005}#qbk[hidden]{display:none}select.sact{background-color:#d3f9d8!important;color:#12733a!important;border-color:#2f9e44!important;font-weight:700}option.oact{background:#d3f9d8;color:#12733a;font-weight:700}';document.head.appendChild(st);
-var f=document.createElement('button');f.type='button';f.id='qbk';f.textContent='← Back';f.hidden=true;document.body.appendChild(f);
-var target=null;
-function check(){target=null;
- if(!document.querySelector('#md.on,#trsch,#cp:not([hidden]),#cc:not([hidden])'))document.querySelectorAll('.bk2').forEach(function(b){var r=b.getBoundingClientRect();if(b.offsetParent&&r.width&&r.bottom<0)target=b});
- f.hidden=!target}
-f.onclick=function(){if(target){target.click();scrollTo(0,0);setTimeout(check,200)}};
-addEventListener('scroll',check,true);addEventListener('click',function(){setTimeout(check,300)},true);
+var st=document.createElement('style');st.textContent='body{overflow-x:clip!important;overflow-y:visible!important}html body main#mn{overflow-x:clip!important;overflow-y:visible!important}.sh:has(.bk2){position:sticky!important;top:env(safe-area-inset-top,0px);z-index:40;background:var(--bg,#f2f6f3);padding-top:10px!important;padding-bottom:10px!important;box-shadow:0 8px 8px -8px #0004}#qbk{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:45;border:0;border-radius:24px;padding:11px 18px;background:#0b5d32;color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 12px #0005}#qbk[hidden]{display:none}select.sact{background-color:#d3f9d8!important;color:#12733a!important;border-color:#2f9e44!important;font-weight:700}option.oact{background:#d3f9d8;color:#12733a;font-weight:700}';document.head.appendChild(st);
 function paint(){document.querySelectorAll('select').forEach(function(x){var o=x.options[x.selectedIndex];x.classList.toggle('sact',!!o&&o.text.trim()==='Active');Array.prototype.forEach.call(x.options,function(p){if(p.text.trim()==='Active')p.classList.add('oact')})})}
 var wait=0;new MutationObserver(function(){if(!wait)wait=requestAnimationFrame(function(){wait=0;paint()})}).observe(document.body,{childList:true,subtree:true});
 addEventListener('change',paint,true);paint();
