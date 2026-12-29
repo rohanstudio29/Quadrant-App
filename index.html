@@ -2434,7 +2434,7 @@ async function open(){
  catch(x){box.textContent='';el('h3','Could not load the schedule. Check the internet and try again.');btn('Close',close,'bt o')}}
 function h(v){var d=document.createElement('div');d.textContent=v==null?'':v;return d.innerHTML}
 function left(t){var n=new Date();n.setHours(0,0,0,0);return Math.round((new Date(t.date+'T00:00')-n)/864e5)}
-function tag(t){var n=left(t);return t.done?['Completed','#1f8f3f']:n<0?['Date passed','#d6362f']:n===0?['TODAY','#d6362f']:n===1?['Tomorrow','#d97706']:['In '+n+' days',n<=7?'#d97706':'#1c6fd6']}
+function tag(t){var n=left(t);return t.done?['Completed','#1f8f3f']:t.cert?['Certificate pending','#7c3aed']:n<0?['Date passed','#d6362f']:n===0?['TODAY','#d6362f']:n===1?['Tomorrow','#d97706']:['In '+n+' days',n<=7?'#d97706':'#1c6fd6']}
 function head(t){var d=new Date(t.date+'T00:00'),g=tag(t);
  return '<div class="hdx"><div class="dt"><b>'+d.getDate()+'</b>'+d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})+'</div><div style="flex:1"><div class="tt">'+h(t.title||TY[t.type])+'</div><div class="mt">'+['🕘 '+(t.time||'Time not set'),'🏢 '+(t.by||'Company not set'),t.place?'📍 '+t.place:'','👥 '+t.who.length].filter(Boolean).map(function(x){return'<span>'+h(x)+'</span>'}).join('')+'</div></div><em style="background:'+g[1]+'">'+g[0]+'</em></div>'}
 function table(t,sign){return '<table><tr><th>No</th><th>Emp</th><th>Name</th><th>Position</th>'+(sign?'<th style="width:28%">Signature</th>':'')+'</tr>'+t.who.map(function(n,i){var e=find(n)||{};return'<tr'+(sign?' style="height:30px"':'')+'><td>'+(i+1)+'</td><td>'+h(n)+'</td><td>'+h(e.name||'(not found)')+'</td><td>'+h(e.prof||'')+'</td>'+(sign?'<td></td>':'')+'</tr>'}).join('')+'</table>'}
@@ -2443,7 +2443,8 @@ function list(){box.textContent='';el('h2','⏰ Reminders');btn('+ New reminder'
  L.slice().sort(function(a,b){return(a.done?1:0)-(b.done?1:0)||a.date.localeCompare(b.date)}).forEach(function(t){
   var c=el('div','','c');c.innerHTML=head(t);
   btn('👁 Preview',function(){preview(t)},'bt',c);btn('Edit',function(){form(t)},'bt o',c);
-  if(!t.done&&TR.indexOf(t.type)>=0)btn('✔ Mark as trained',function(){trained(t)},'bt o',c);
+  if(!t.done&&TR.indexOf(t.type)>=0)btn(t.cert?'📜 Certificate received: mark as trained':'✔ Mark as trained',function(){trained(t)},'bt o',c);
+  if(!t.done&&TR.indexOf(t.type)>=0)btn(t.cert?'↩ Undo certificate pending':'⏳ Training done, certificate pending',async function(){if(await save(L.map(function(x){return x.id===t.id?Object.assign({},x,{cert:!t.cert}):x}))){list();badge()}},'bt o',c);
   if(t.done)btn('↩ Reopen',async function(){if(await save(L.map(function(x){return x.id===t.id?Object.assign({},x,{done:false}):x}))){list();badge()}},'bt o',c);
   btn('Delete',async function(){if(confirm('Delete this reminder?')&&await save(L.filter(function(x){return x.id!==t.id}))){list();badge()}},'bt d',c)})}
 function preview(t){box.textContent='';var c=el('div','','c');c.innerHTML=head(t)+'<div style="overflow:auto;margin-top:10px">'+table(t)+'</div>';btn('🖨 Print / PDF',function(){print(t)});btn('Back',list,'bt o')}
@@ -2833,6 +2834,36 @@ function stop(){ring();clearInterval(clock);since=0;facing='user';if(pc)pc.close
 function hang(){if(busy&&tok&&caller&&!answered)send(peer,'msg','📞 Missed call').catch(function(){});if(busy&&tok)send(peer,'end','x').catch(function(){});stop()}
 q('ce').onclick=hang;
 poll();
+})();
+</script>
+<script id="v-sticky">
+/* keep Close / Cancel / Save visible in every popup */
+(function(){
+var st=document.createElement('style');st.textContent='.stk{position:sticky;z-index:20;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:8px 0;margin:0;background:inherit;box-shadow:0 6px 8px -8px #0006;grid-column:1/-1;flex:0 0 100%;box-sizing:border-box;align-self:stretch}.stk>button{position:static!important;margin:0!important;width:auto!important;flex:0 0 auto!important}';document.head.appendChild(st);
+var RE=/^\W*(close|cancel|save\b.*)\W*$|^\s*[✕✖×]\s*$/i;
+function panel(b){var p=null,below=null,prev=b;for(var e=b.parentElement;e&&e!==document.body;prev=e,e=e.parentElement){var c=getComputedStyle(e);if(!p&&/auto|scroll/.test(c.overflowY)){p=e;below=prev}if(c.position==='fixed'){if(p===e&&below!==b&&below.tagName!=='BUTTON')p=below;return p}}return null}
+function run(){document.querySelectorAll('button').forEach(function(b){
+ if(b.closest('.stk,#cp,#cc,#qfv,#wag,#wam')||!RE.test(b.textContent))return;var p=panel(b);if(!p)return;
+ var bar=p.querySelector(':scope>.stk');if(!bar){bar=document.createElement('div');bar.className='stk';var c=getComputedStyle(p);bar.style.top='-'+(/auto|scroll/.test(c.overflowY)?c.paddingTop:getComputedStyle(p.parentElement).paddingTop);
+  var bg=c.backgroundColor;bar.style.background=/rgba\(.*, 0\)|transparent/.test(bg)?'var(--card,#fff)':bg;p.insertBefore(bar,p.firstChild)}
+ bar.appendChild(b)})}
+var wait=0;new MutationObserver(function(){if(!wait)wait=requestAnimationFrame(function(){wait=0;run()})}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script id="v-back">
+/* floating Back while scrolling, and green highlight for "Active" dropdowns */
+(function(){
+var st=document.createElement('style');st.textContent='#qbk{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:45;border:0;border-radius:24px;padding:11px 18px;background:#0b5d32;color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 12px #0005}#qbk[hidden]{display:none}select.sact{background-color:#d3f9d8!important;color:#12733a!important;border-color:#2f9e44!important;font-weight:700}option.oact{background:#d3f9d8;color:#12733a;font-weight:700}';document.head.appendChild(st);
+var f=document.createElement('button');f.type='button';f.id='qbk';f.textContent='← Back';f.hidden=true;document.body.appendChild(f);
+var target=null;
+function check(){target=null;
+ if(!document.querySelector('#md.on,#trsch,#cp:not([hidden]),#cc:not([hidden])'))document.querySelectorAll('.bk2').forEach(function(b){var r=b.getBoundingClientRect();if(b.offsetParent&&r.width&&r.bottom<0)target=b});
+ f.hidden=!target}
+f.onclick=function(){if(target){target.click();scrollTo(0,0);setTimeout(check,200)}};
+addEventListener('scroll',check,true);addEventListener('click',function(){setTimeout(check,300)},true);
+function paint(){document.querySelectorAll('select').forEach(function(x){var o=x.options[x.selectedIndex];x.classList.toggle('sact',!!o&&o.text.trim()==='Active');Array.prototype.forEach.call(x.options,function(p){if(p.text.trim()==='Active')p.classList.add('oact')})})}
+var wait=0;new MutationObserver(function(){if(!wait)wait=requestAnimationFrame(function(){wait=0;paint()})}).observe(document.body,{childList:true,subtree:true});
+addEventListener('change',paint,true);paint();
 })();
 </script>
 </body></html><style id="v5">
