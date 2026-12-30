@@ -1704,7 +1704,7 @@ window.gratCalc=gratCalc;
 function dofeOpen(pp){
  var u='https://foreignjob.dofe.gov.np/',w=document.createElement('div');w.id='dofew';
  w.style.cssText='position:fixed;inset:0;z-index:10050;background:var(--card);display:flex;flex-direction:column';
- w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#0b4d2c;color:#fff"><button class="bt" id="dofex">← फिर्ता</button><b style="flex:1;font-size:14px">श्रम स्वीकृति · '+gEsc(pp)+'</b><button class="bt" id="dofec">Copy</button></div><div style="padding:7px 10px;font-size:12px">तल Passport Search मा नम्बर paste गरेर Search थिच्नुहोस्। पेज खाली देखिए <a href="'+u+'" target="_blank" rel="noopener">यहाँ थिच्नुहोस्</a>।</div><iframe title="DoFE" src="'+u+'" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+ w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#0b4d2c;color:#fff"><button class="bt" id="dofex">← फिर्ता</button><b style="flex:1;font-size:14px">श्रम स्वीकृति · '+gEsc(pp)+'</b><button class="bt" id="dofec">Copy</button></div><div style="padding:7px 10px;font-size:12px">तल Passport Search मा नम्बर paste गरेर Search थिच्नुहोस्। <a href="'+u+'" target="_blank" rel="noopener" style="display:block;margin-top:6px;padding:11px;border-radius:12px;background:#15803d;color:#fff;font-weight:700;text-align:center;text-decoration:none">पेज खाली देखिए यहाँ थिचेर DoFE साइट खोल्नुहोस् ↗</a></div><iframe title="DoFE" src="'+u+'" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
  document.body.appendChild(w);
  w.querySelector('#dofex').onclick=function(){w.remove()};
  w.querySelector('#dofec').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(pp).then(function(){toast('Copy भयो')},function(){})};
@@ -2859,6 +2859,11 @@ var wait=0;new MutationObserver(function(){if(!wait)wait=requestAnimationFrame(f
 addEventListener('change',paint,true);paint();
 })();
 </script>
+<style id="v-valid-green">
+.bd:not(.r):not(.a):not(.n),.qa-t.g.g{background:#15803d!important;color:#fff!important}
+.chp span[data-f="ok"]{background:#15803d;border-color:#15803d;color:#fff}
+.chp span[data-f="ok"].on{box-shadow:0 0 0 3px rgba(21,128,61,.35)}
+</style>
 </body></html><style id="v5">
 button svg,a.bt svg,#thf *{pointer-events:none}
 html{transition:background-color .3s}body,.pn,.tl,.k,.cd,#side{transition:background-color .35s,color .35s,border-color .35s,transform .25s,box-shadow .25s}
