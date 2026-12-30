@@ -3785,3 +3785,134 @@ window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.
  else compose(t.dataset.card,t.dataset.no)},true);
 })();
 </script>
+<style id="co-style">
+.sbh{display:none}
+body.in:not(.emp) #side:not(.more) :is(#nvs .nv[data-v="lcard"],#nvs .nv[data-v="team"],#nvs .nv[data-v="ex"],#nvs .nv[data-v="learn"],#nvs .nv[data-v="tools"],#nvs .nv[data-v="about"]){display:none!important}
+@media(min-width:761px){
+body.in:not(.emp) .sbh{display:block;padding:14px 14px 4px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a9d8ba}
+body.in:not(.emp) .sbh.tg{cursor:pointer}
+body.in:not(.emp) #nvs{gap:1px}
+body.in:not(.emp) #nvs>*{order:15}
+body.in:not(.emp) #nvs [data-v="dash"]{order:10}
+body.in:not(.emp) #nvs [data-v="staff"]{order:11}
+body.in:not(.emp) #nvs [data-v="alerts"]{order:12}
+body.in:not(.emp) #nvs [data-v="notices"]{order:13}
+body.in:not(.emp) #nvs #nc{order:14}
+body.in:not(.emp) #nvs #sbh1{order:20}
+body.in:not(.emp) #nvs [data-v="codocs"]{order:21}
+body.in:not(.emp) #nvs [data-v="veh"]{order:22}
+body.in:not(.emp) #nvs #tsnav{order:23}
+body.in:not(.emp) #nvs #rqnav{order:24}
+body.in:not(.emp) #nvs #sbh2{order:30}
+body.in:not(.emp) #nvs :is([data-v="lcard"],[data-v="team"],[data-v="ex"],[data-v="learn"],[data-v="tools"],[data-v="about"]){order:31}
+body.in:not(.emp) #nvs #sbh3{order:40}
+body.in:not(.emp) #nvs [data-v="settings"]{order:41}
+body.in:not(.emp) #nvs [data-v="lo"]{order:42}
+body.in:not(.emp) #side #nvs :is(.nv,#tsnav,#rqnav){padding:9px 14px!important;font-size:14px!important;font-weight:600}
+body.in:not(.emp) #side:not(.more) :is(#bk,#rs,#imp){display:none}
+}
+@media(max-width:760px){body.in:not(.emp) #nvs{overflow-x:auto}body.in:not(.emp) #nvs>.nv{min-width:62px}body.in:not(.emp) #nvs #sbh2{display:flex;flex:none;align-items:center;padding:0 12px;font-size:12px;cursor:pointer}}
+.cog{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.coc{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px}
+.coc h3{margin:0 0 4px}.coc small{color:var(--m)}
+.cor{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;font-size:13px}
+.cof{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cof button{border:1px solid var(--ln);background:transparent;color:inherit;border-radius:9px;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer}
+#coM{position:fixed;inset:0;z-index:9990;background:#000a;overflow:auto;padding:12px;display:flex}
+#coM .p{margin:auto;width:100%;max-width:560px;background:var(--card);color:var(--t);border-radius:18px;padding:18px}
+#coM label{display:block;font-size:12px;font-weight:700;margin-top:10px}
+#coM input,#coM select,#coM textarea{width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--t);font:inherit}
+#coM .bt{margin:12px 8px 0 0}#coM img,#coM iframe{width:100%;border:0;border-radius:10px}#coM iframe{height:70vh}
+</style>
+<script id="v-company">
+(function(){
+var TYPES=['Trade Licence','TRN / VAT Certificate','Establishment Card','Dubai Municipality File','Tenancy / Ejari','Civil Defence Certificate','Insurance Policy','Other'];
+var CFG={
+ codocs:{title:'Company Documents',icon:'📁',add:'Add document',main:'type',
+  f:[['type','Document type',TYPES],['name','Title'],['num','Licence / document number'],['issue','Issue date','date'],['exp','Expiry date (leave empty if none)','date'],['note','Note','area']],
+  dates:[['exp','Expiry']],slots:['Document']},
+ veh:{title:'Vehicles',icon:'🚚',add:'Add vehicle',main:'plate',
+  f:[['plate','Plate number'],['name','Make and model'],['year','Year'],['kind','Type',['Chiller','Non-Chiller','Staff transport','Other']],['driver','Driver'],['reg','Registration (Mulkiya) expiry','date'],['ins','Insurance expiry','date'],['dm','Dubai Municipality permit expiry','date'],['chil','Chiller certificate expiry','date'],['note','Note','area']],
+  dates:[['reg','Mulkiya'],['ins','Insurance'],['dm','DM permit'],['chil','Chiller cert']],slots:['Mulkiya','Insurance','DM Permit','Chiller Cert','Photo','Other']}};
+var data={codocs:null,veh:null},q='',busy=false;
+var E=function(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')},$m=function(){return document.querySelector('#mn')};
+async function load(k){var r=await sb('/rest/v1/app_settings?key=eq.co_'+k+'&select=data');data[k]=(r&&r[0]&&r[0].data.list)||[];return data[k]}
+/* always re-read before writing, so changes made on another device are not lost */
+async function change(k,fn){var list=fn((await load(k)).slice());
+ await sb('/rest/v1/app_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'co_'+k,data:{list:list},updated_at:new Date().toISOString()}])});data[k]=list}
+function count(k){var n=0;(data[k]||[]).forEach(function(x){CFG[k].dates.forEach(function(d){var v=x[d[0]];if(v&&stt(v)[0])n++})});return n}
+function badges(){['codocs','veh'].forEach(function(k){var a=document.querySelector('#nvs [data-v="'+k+'"]');if(!a)return;var b=a.querySelector('.nb2'),n=count(k);
+ if(!n){if(b)b.remove();return}if(!b){b=document.createElement('span');b.className='nb2';a.appendChild(b)}b.textContent=n})}
+function draw(){
+ var k=V,c=CFG[k];if(!c)return;
+ var head='<div class="sh"><button class="bk2" data-s="dash">←</button><h1>'+c.icon+' '+c.title+'</h1></div>';
+ if(!data[k]){$m().innerHTML=head+'<div class="pn">Loading…</div>';
+  load(k).then(function(){if(V===k)draw();badges()},function(e){if(V===k)$m().innerHTML=head+'<div class="pn">Could not load: '+E(e.message)+'<br><button class="bt" data-co="retry">Try again</button></div>'});return}
+ var soon=function(x){var m=1e9;c.dates.forEach(function(d){if(x[d[0]])m=Math.min(m,Date.parse(x[d[0]]))});return m};
+ var L=data[k].filter(function(x){return JSON.stringify(x).toLowerCase().indexOf(q.toLowerCase())>-1}).sort(function(a,b){return soon(a)-soon(b)});
+ $m().innerHTML=head+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input id="coQ" placeholder="🔍 Search…" value="'+E(q)+'" style="flex:1;min-width:180px;padding:11px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:inherit"><button class="bt" data-co="add">＋ '+c.add+'</button></div>'+
+ (L.length?'<div class="cog">'+L.map(function(x){
+  return '<div class="coc"><h3>'+E(x[c.main]||x.name||'—')+'</h3><small>'+E(k==='veh'?[x.name,x.year,x.kind,x.driver&&'Driver: '+x.driver].filter(Boolean).join(' · '):[x.name,x.num].filter(Boolean).join(' · '))+'</small>'+
+  c.dates.map(function(d){var v=x[d[0]];return v?'<div class="cor"><span>'+d[1]+' · '+E(fd(v))+'</span>'+bd(v)+'</div>':''}).join('')+
+  (x.note?'<div class="cor"><small>'+E(x.note)+'</small></div>':'')+
+  '<div class="cof">'+(x.files||[]).map(function(f){return '<button data-co="view" data-id="'+x.id+'" data-k="'+f.k+'">📎 '+E(f.label)+'</button>'}).join('')+'<button data-co="edit" data-id="'+x.id+'">✏️ Edit / Upload</button></div></div>'}).join('')+'</div>'
+ :'<div class="pn">'+(q?'Nothing matches your search.':'Nothing added yet. Press “'+c.add+'”.')+'</div>');
+}
+function modal(html){close();var o=document.createElement('div');o.id='coM';o.innerHTML='<div class="p">'+html+'</div>';document.body.appendChild(o);return o}
+function close(){var o=document.getElementById('coM');if(o)o.remove()}
+function form(k,id){
+ var c=CFG[k],x=(data[k]||[]).find(function(r){return r.id===id})||{id:'co~'+Date.now().toString(36),files:[]};
+ var o=modal('<h2>'+(id?'Edit':c.add)+'</h2>'+c.f.map(function(f){var v=E(x[f[0]]||''),t=f[2];
+  var i=Array.isArray(t)?'<select name="'+f[0]+'">'+t.map(function(n){return '<option'+(x[f[0]]===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select>':t==='area'?'<textarea name="'+f[0]+'" rows="2">'+v+'</textarea>':'<input name="'+f[0]+'" type="'+(t||'text')+'" value="'+v+'">';
+  return '<label>'+f[1]+i+'</label>'}).join('')+
+  '<label>Upload photo or PDF (max 8 MB each)'+(c.slots.length>1?'<select id="coSlot">'+c.slots.map(function(s){return '<option>'+s+'</option>'}).join('')+'</select>':'')+'<input id="coFile" type="file" accept="image/*,application/pdf" multiple></label>'+
+  (x.files.length?'<div class="cof">'+x.files.map(function(f){return '<button type="button" data-rm="'+f.k+'">🗑 '+E(f.label)+'</button>'}).join('')+'</div>':'')+
+  '<button class="bt" id="coSave">Save</button><button class="bt o" id="coX">Cancel</button>'+(id?'<button class="bt d" id="coDel">Delete</button>':''));
+ var drop=[];
+ o.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){drop.push(b.dataset.rm);b.remove()}});
+ o.querySelector('#coX').onclick=function(){if(!busy)close()};
+ o.querySelector('#coSave').onclick=async function(){
+  if(busy)return;var rec={id:x.id};c.f.forEach(function(f){rec[f[0]]=o.querySelector('[name="'+f[0]+'"]').value.trim()});
+  if(!rec[c.main])return toast('Enter the '+c.f.find(function(f){return f[0]===c.main})[1].toLowerCase());
+  var fs=Array.from(o.querySelector('#coFile').files),slot=(o.querySelector('#coSlot')||{}).value||c.slots[0];
+  if(fs.some(function(f){return f.size>8*1048576}))return toast('A file is bigger than 8 MB');
+  busy=true;this.textContent='Saving…';
+  try{
+   var added=[];
+   for(var i=0;i<fs.length;i++){var key=x.id+':'+Date.now().toString(36)+i;await put(key,await shrink(fs[i]));added.push({k:key,label:slot+(fs.length>1?' '+(i+1):'')})}
+   rec.files=x.files.filter(function(f){return drop.indexOf(f.k)<0}).concat(added);
+   await change(k,function(l){var n=l.findIndex(function(r){return r.id===rec.id});if(n<0)l.push(rec);else l[n]=rec;return l});
+   for(var j=0;j<drop.length;j++)await del(drop[j]);
+   close();toast('✅ Saved');draw();badges();
+  }catch(e){this.textContent='Save';toast('⚠️ Save failed: '+e.message)}
+  busy=false};
+ var d=o.querySelector('#coDel');
+ if(d)d.onclick=async function(){if(busy||!confirm('Delete this record and its files?'))return;busy=true;
+  try{await change(k,function(l){return l.filter(function(r){return r.id!==x.id})});for(var i=0;i<x.files.length;i++)await del(x.files[i].k);close();toast('Deleted');draw();badges()}catch(e){toast('⚠️ Delete failed: '+e.message)}
+  busy=false};
+}
+function view(key){
+ var v=cache[key];if(!v)return toast('File is still downloading. Try again in a moment.');
+ var pdf=v.indexOf('data:application/pdf')===0,a=atob(v.split(',')[1]),u=new Uint8Array(a.length);for(var i=0;i<a.length;i++)u[i]=a.charCodeAt(i);
+ var url=URL.createObjectURL(new Blob([u],{type:v.slice(5,v.indexOf(';'))}));
+ var o=modal((pdf?'<iframe src="'+url+'"></iframe>':'<img src="'+url+'">')+'<a class="bt" href="'+url+'" download="document.'+(pdf?'pdf':'jpg')+'">Download</a> <a class="bt" href="'+url+'" target="_blank">Open</a> <button class="bt o" id="coX">Close</button>');
+ o.querySelector('#coX').onclick=close;
+}
+window.addEventListener('click',function(ev){
+ var tg=ev.target.closest&&ev.target.closest('#sbh2');if(tg){ev.stopPropagation();var m=document.getElementById('side').classList.toggle('more');tg.textContent=m?'More ▴':'More ▾';return}
+ var t=ev.target.closest&&ev.target.closest('[data-co]');if(!t||!isA())return;ev.stopPropagation();
+ var a=t.dataset.co;if(a==='add')form(V);else if(a==='edit')form(V,t.dataset.id);else if(a==='view')view(t.dataset.k);else draw()},true);
+document.addEventListener('input',function(ev){if(ev.target.id!=='coQ')return;q=ev.target.value;draw();var i=document.getElementById('coQ');i.focus();i.setSelectionRange(q.length,q.length)});
+var r0=render0;render0=function(){
+ if(ROLE==='admin'&&CFG[V]){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v===V)});draw();return}
+ r0()};
+var n0=nav;nav=function(){n0();var s=document.getElementById('nvs');if(ROLE!=='admin')return;
+ if(!s.querySelector('[data-v="codocs"]'))['codocs','veh'].forEach(function(k){s.insertAdjacentHTML('beforeend','<div class="nv" data-v="'+k+'"><span class="ni">'+CFG[k].icon+'</span><span class="nt">'+CFG[k].title+'</span></div>')});
+ if(!document.getElementById('sbh1'))s.insertAdjacentHTML('beforeend','<div class="sbh" id="sbh1">Company</div><div class="sbh tg" id="sbh2">More ▾</div><div class="sbh" id="sbh3">Account</div>');
+ badges()};
+/* once after admin login: load both lists, show how many need renewal */
+var told=false;setInterval(function(){
+ if(!isA()){told=false;data={codocs:null,veh:null};close();return}
+ if(told)return;told=true;if(!document.querySelector('#nvs [data-v="codocs"]'))nav();
+ Promise.all([load('codocs'),load('veh')]).then(function(){badges();var n=count('codocs')+count('veh');if(n)toast('<b>'+n+'</b> company / vehicle dates are expired or due soon')},function(){})},1500);
+})();
+</script>
