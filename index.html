@@ -380,10 +380,26 @@ function apiKey(path,o){const m=(o.method||'GET').toUpperCase(),who=USER?USER.ro
  if(path.includes('grant_type=password'))return'login:'+H(String(o.body));
  if(path.startsWith('/rest/v1/files')||path.includes('/chat'))return null; /* files are already stored on the device */
  if(m==='GET')return'get:'+who+':'+path;
- if(/\/rpc\/(employee_login|employee_files|birthdays_soon)$/.test(path))return'rpc:'+path+':'+H(String(o.body));
+ if(/\/rpc\/(employee_login|employee_files|birthdays_soon|admin_me)$/.test(path))return'rpc:'+path+':'+H(String(o.body));
  return null}
 function offNote(on){offMode=on;let d=document.getElementById('offb');if(!on){if(d)d.remove();return}if(d||!document.body)return;d=document.createElement('div');d.id='offb';d.textContent='📴 Offline - showing saved data';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));background:#b45309;color:#fff;padding:7px 14px;border-radius:20px;font:600 12px sans-serif;z-index:99999;pointer-events:none;white-space:nowrap';document.body.appendChild(d)}
-let sb=async(path,o={})=>{const k=apiKey(path,o),saved=k?await apiOp('readonly',s=>s.get(k)):undefined,c=new AbortController(),t=saved===undefined?0:setTimeout(()=>c.abort(),12000);
+/* ===== ADMIN PERMISSIONS (the database enforces the same rules: admin_users.sql) ===== */
+const isSub=()=>!!(USER&&USER.role==='admin'&&USER.main===false),canW=m=>!isSub()||USER.perms[m]==='e',canV=m=>!isSub()||!!USER.perms[m];
+const fileMod=k=>String(k).startsWith('co~')?'co':'emp';
+const keyMod=k=>k==='ratelist'?'rate':/^co_/.test(k)?'co':k==='reqdocs'?'req':k==='schedule'||k==='trainers'?'train':k==='rates'?'tools':/^(ins_|salary_card)/.test(k)?'emp':'main';
+function guard(m){if(!canW(m)){const t='View only - you do not have permission to edit this';try{toast('🔒 '+t)}catch(e){}throw new Error(t)}}
+function writeCheck(path,o){const m=(o.method||'GET').toUpperCase();if(m==='GET'||!isSub())return true;
+ if(path.includes('/rpc/admin_reset_password')){guard('emp');return true}
+ if(path.startsWith('/storage/v1/object/training')){guard('train');return true}
+ const t=(path.match(/^\/rest\/v1\/(employees|notices|files|app_settings|training_videos)\b/)||[])[1];if(!t)return true;
+ if(t==='app_settings'||t==='files'){let k=(path.match(/[?&](?:key|k)=eq\.([^&]+)/)||[])[1];
+  if(k)k=decodeURIComponent(k);else{try{const b=JSON.parse(o.body),r=Array.isArray(b)?b[0]:b;k=r.key||r.k}catch(e){}}
+  if(k==='layout_admin')return false;guard(t==='files'?fileMod(k):keyMod(k));return true}
+ guard(t==='employees'?'emp':t==='training_videos'?'train':'notices');return true}
+async function adminMe(j){try{return await sb('/rest/v1/rpc/admin_me',{method:'POST',body:'{}'})}catch(e){
+ /* before admin_users.sql has been run, only the main admin can sign in */
+ if(/admin_me|schema cache/i.test(e.message)&&(!j.user||j.user.email===ADMIN_EMAIL))return{name:'Administrator',is_main:true};throw e}}
+let sb=async(path,o={})=>{if(!writeCheck(path,o))return null;const k=apiKey(path,o),saved=k?await apiOp('readonly',s=>s.get(k)):undefined,c=new AbortController(),t=saved===undefined?0:setTimeout(()=>c.abort(),12000);
  try{const j=await net(path,saved===undefined?o:{...o,signal:c.signal});if(k){apiOp('readwrite',s=>s.put(j,k));if(path.includes('grant_type=password'))apiOp('readwrite',s=>s.put(j,'admin-session'))}if(offMode)offNote(false);return j}
  catch(e){if(!(e.name==='AbortError'||e.name==='TypeError'||!navigator.onLine))throw e;offNote(true);if(saved!==undefined)return saved;throw new Error('No internet (network) - this needs a connection')}
  finally{clearTimeout(t)}};
@@ -409,7 +425,7 @@ const ini=n=>n.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('');
 const db=new Promise(r=>{const q=indexedDB.open('qcs-staff',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result)});
 const tx=async(m,f)=>{const d=await db;return new Promise(r=>{const o=d.transaction('f',m).objectStore('f'),q=f(o);q.onsuccess=()=>r(q.result)})};
 const gA=async()=>{const k=await tx('readonly',o=>o.getAllKeys()),v=await tx('readonly',o=>o.getAll());cache={};k.forEach((x,i)=>cache[x]=v[i]);for(const x of Object.keys(cache))if(x.endsWith(':eidf')){const n=x.replace(':eidf',':eid');if(!cache[n])await put(n,cache[x]);await del(x)}};
-const put=async(k,v)=>{await tx('readwrite',o=>o.put(v,k));cache[k]=v;await cloud(k,1)},del=async k=>{await tx('readwrite',o=>o.delete(k));delete cache[k];await cloud(k,0)};
+const put=async(k,v)=>{guard(fileMod(k));await tx('readwrite',o=>o.put(v,k));cache[k]=v;await cloud(k,1)},del=async k=>{guard(fileMod(k));await tx('readwrite',o=>o.delete(k));delete cache[k];await cloud(k,0)};
 // cloud sync: admin's files are copied to Supabase so employees see them on their own phones
 const jget=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},jset=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const mark=(name,k,v)=>{const o=jget(name);if(v===null)delete o[k];else o[k]=v;jset(name,o)};
@@ -419,7 +435,8 @@ async function send(k,on){
  mark('qpend',k,null)}
 async function cloud(k,on){if(!isA())return;mark('qpend',k,on);try{await send(k,on)}catch(e){toast('⚠️ File not sent to cloud: '+e.message)}}
 async function pullAdmin(){
- for(const[k,on]of Object.entries(jget('qpend')))if(!on||cache[k])await send(k,on);
+ if(isSub())localStorage.qsync='1';
+ for(const[k,on]of Object.entries(jget('qpend')))if(canW(fileMod(k))&&(!on||cache[k]))await send(k,on);
  const list=[];for(let i=0;;i+=1000){const r=await sb('/rest/v1/files?select=k,updated_at&order=k&limit=1000&offset='+i);list.push(...r);if(r.length<1000)break}
  const have=new Set(list.map(x=>x.k));
  if(!localStorage.qsync){ // first time on this device: upload what is already saved here
@@ -595,10 +612,9 @@ function toast(m){const d=document.createElement('div');d.innerHTML='🔔 '+m;$(
 async function login(){const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;const bad=m=>{$('#le').textContent=m||'❌ Wrong username or password';const l=$('.lc');l.classList.remove('shake');void l.offsetWidth;l.classList.add('shake')};
 if(!u||!p)return bad('Enter your username and password');$('#le').textContent='Signing in…';
 try{
-if(u==='admin'||u.includes('@')){if(u==='admin'&&/PUT-YOUR/.test(ADMIN_EMAIL))return bad('Set ADMIN_EMAIL in index.html first');const j=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:u==='admin'?ADMIN_EMAIL:u,password:p})});SBT=j.access_token;const rows=await sb('/rest/v1/employees?select=data&order=emp_no');D.splice(0,D.length,...rows.map(r=>r.data));USER={role:'admin',name:'Administrator'}}
+if(!/^\d+$/.test(u)){if(u==='admin'&&/PUT-YOUR/.test(ADMIN_EMAIL))return bad('Set ADMIN_EMAIL in index.html first');const j=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:u==='admin'?ADMIN_EMAIL:u.includes('@')?u:u+'@qcs.local',password:p})});SBT=j.access_token;const me=await adminMe(j);if(!me){SBT=null;return bad('This account has no access')}const rows=await sb('/rest/v1/employees?select=data&order=emp_no');D.splice(0,D.length,...rows.map(r=>r.data));USER={role:'admin',name:me.name,main:!!me.is_main,perms:me.perms||{}}}
 else if(/^\d+$/.test(u)){const r=await sb('/rest/v1/rpc/employee_login',{method:'POST',body:JSON.stringify({p_no:Number(u),p_pw:p})});if(!r)return bad();D.splice(0,D.length,r);USER={role:'emp',no:r.no,name:r.name};window.BDP={p_no:Number(u),p_pw:p}}
-else return bad('Admin: type admin. Employees: use your Emp No.');
-const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.data);if(!ns.length&&isA()){loadN();if(N.length)saveN()}
+const ns=await sb('/rest/v1/notices?select=data&order=id.desc');N=ns.map(x=>x.data);if(!ns.length&&isA()&&!isSub()){loadN();if(N.length)saveN()}
 }catch(e){SBT=null;USER=null;return bad(/too many/i.test(e.message)?'⏳ Too many attempts. Try again in 15 minutes.':(/fetch|network/i.test(e.message)?'No internet connection':null))}
 $('#le').textContent='';start(1);
 // documents sync in the background so the app opens straight away
@@ -4250,7 +4266,7 @@ function draw(){
  var head='<div class="sh"><button class="bk2" data-s="dash">←</button><h1>💰 Rate List</h1></div>';
  if(!L){box().innerHTML=head+'<div class="pn">Loading…</div>';if(loading)return;loading=true;
   read().then(function(l){L=l;loading=false;if(V==='ratelist')draw()},function(e){loading=false;if(V==='ratelist')box().innerHTML=head+'<div class="pn">Could not load: '+E(e.message)+'<br><button class="bt" data-rl="retry">Try again</button></div>'});return}
- box().innerHTML=head+'<div class="rlt"><input id="rlQ" placeholder="🔍 Search company…" value="'+E(q)+'"><select id="rlA"><option value="">All areas</option>'+areas().map(function(a){return '<option'+(a===area?' selected':'')+'>'+E(a)+'</option>'}).join('')+'</select><button class="bt'+(edit?'':' o')+'" data-rl="mode">'+(edit?'✅ Done':'✏️ Edit')+'</button>'+(edit?'<button class="bt" data-rl="add">＋ Add company</button><button class="bt o" data-rl="bulk">Set rate for all shown</button>':'')+'<button class="bt o" data-rl="imp">⬆ Import Excel</button><button class="bt o" data-rl="exp">⬇ Export Excel</button><button class="bt o" data-rl="print">🖨 Print / PDF</button></div><div class="sub" id="rlN"></div><div class="rlw"><table class="rl"><thead><tr><th>#</th><th>Company</th><th>Area</th>'+COL.map(function(c){return '<th>'+c[1]+'<small>'+c[2]+' (AED)</small></th>'}).join('')+''+(edit?'<th></th>':'')+'</tr></thead><tbody id="rlB"></tbody></table></div><datalist id="rlAL">'+areas().map(function(a){return '<option value="'+E(a)+'">'}).join('')+'</datalist>';rows()}
+ box().innerHTML=head+'<div class="rlt"><input id="rlQ" placeholder="🔍 Search company…" value="'+E(q)+'"><select id="rlA"><option value="">All areas</option>'+areas().map(function(a){return '<option'+(a===area?' selected':'')+'>'+E(a)+'</option>'}).join('')+'</select><button class="bt'+(edit?'':' o')+'" '+(canW('rate')?'':'hidden ')+'data-rl="mode">'+(edit?'✅ Done':'✏️ Edit')+'</button>'+(edit?'<button class="bt" data-rl="add">＋ Add company</button><button class="bt o" data-rl="bulk">Set rate for all shown</button>':'')+''+(canW('rate')?'<button class="bt o" data-rl="imp">⬆ Import Excel</button>':'')+'<button class="bt o" data-rl="exp">⬇ Export Excel</button><button class="bt o" data-rl="print">🖨 Print / PDF</button></div><div class="sub" id="rlN"></div><div class="rlw"><table class="rl"><thead><tr><th>#</th><th>Company</th><th>Area</th>'+COL.map(function(c){return '<th>'+c[1]+'<small>'+c[2]+' (AED)</small></th>'}).join('')+''+(edit?'<th></th>':'')+'</tr></thead><tbody id="rlB"></tbody></table></div><datalist id="rlAL">'+areas().map(function(a){return '<option value="'+E(a)+'">'}).join('')+'</datalist>';rows()}
 function close(){var o=document.getElementById('coM');if(o)o.remove()}
 function form(id,bulk){close();var x=L.find(function(r){return r.id===id})||{name:'',area:area,r1:'',r2:'',r3:''},n=bulk?shown().length:0,ids=bulk?shown().map(function(r){return r.id}):[];
  var o=document.createElement('div');o.id='coM';o.innerHTML='<div class="p"><h2>'+(bulk?'Set rate for '+n+' companies':id?'Edit company':'Add company')+'</h2>'+
@@ -4296,7 +4312,7 @@ document.addEventListener('input',function(ev){if(ev.target.id==='rlQ'){q=ev.tar
 window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-rl]');if(!t||!isA())return;ev.stopPropagation();var a=t.dataset.rl;
  if(a==='mode'){edit=!edit;draw()}else if(a==='add')form();else if(a==='edit')form(t.closest('tr').dataset.id);else if(a==='bulk'){if(shown().length)form(null,true)}else if(a==='exp')exp();else if(a==='imp')pick();else if(a==='retry')draw();
  else if(a==='print')qPrint('Rate List'+(area?' - '+area:''),'<table><tr><th>#</th><th>Company</th><th>Area</th>'+COL.map(function(c){return '<th>'+c[1]+' (AED)</th>'}).join('')+'</tr>'+shown().map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+E(x.name)+'</td><td>'+E(x.area)+'</td><td>'+E(x.r1)+'</td><td>'+E(x.r2)+'</td><td>'+E(x.r3)+'</td></tr>'}).join('')+'</table>')},true);
-var r0=render0;render0=function(){if(V!=='ratelist'||!isA())edit=false;if(ROLE==='admin'&&V==='ratelist'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v===V)});draw();return}if(!isA()){L=null;q=area='';close()}r0()};
+var r0=render0;render0=function(){if(V!=='ratelist'||!isA())edit=false;if(isSub()&&!canW('rate'))edit=false;if(ROLE==='admin'&&V==='ratelist'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v===V)});draw();return}if(!isA()){L=null;q=area='';close()}r0()};
 var n0=nav;nav=function(){n0();var s=document.getElementById('nvs');if(ROLE==='admin'&&!s.querySelector('[data-v="ratelist"]'))s.insertAdjacentHTML('beforeend','<div class="nv" data-v="ratelist"><span class="ni">💰</span><span class="nt">Rate List</span></div>')};
 })();
 </script>
@@ -4310,6 +4326,44 @@ body.in:not(.emp) #nvs [data-v="ratelist"]{order:23}
 .rl button{border:1px solid var(--ln);background:transparent;color:inherit;border-radius:8px;padding:7px 10px;cursor:pointer;white-space:nowrap}
 @media(max-width:700px){.rl thead,.rl .n{display:none}.rl tr{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:2px solid var(--ln)}.rl td{border:0}.rl .c,.rl .ar,.rl .a,.rl td[colspan]{grid-column:1/-1}.rl td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--m)}.rl input{width:100%;box-sizing:border-box}}
 </style>
+<script id="v-admins">
+/* ===== ADMIN USERS page (main admin) + hiding pages other admins may not open ===== */
+(function(){
+var MODS=[['emp','Employees & all employee documents',['staff','visa','lcard','scard','pass','med','life','wc','iloe','ohc','fs','pic','fire','fa','chem','lic','con','lock','vault','alerts','ex','team']],
+ ['notices','Notice Board',['notices']],['co','Company Documents & Vehicles',['codocs','veh']],['rate','Rate List',['ratelist']],
+ ['train','Reminders & Training',['learn']],['req','Required Documents',[]],['tools','Tools',['tools']]];
+var L=null;
+function E(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function call(f,b){return sb('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(b||{})})}
+function isMain(){return isA()&&!isSub()}
+function hide(){var s=document.getElementById('acc');if(!s){s=document.createElement('style');s.id='acc';document.head.appendChild(s)}
+ var h=[];if(isSub()){MODS.forEach(function(m){if(!canV(m[0]))m[2].forEach(function(v){h.push('[data-v="'+v+'"]','[data-s="'+v+'"]')})});
+  if(!canV('train'))h.push('#tsnav');if(!canV('req'))h.push('#rqnav');h.push('#nc','#cb','#cp')}
+ s.textContent=h.length?h.join(',')+'{display:none!important}':''}
+function draw(){var box=document.getElementById('mn'),head='<div class="sh"><button class="bk2" data-s="dash">←</button><h1>👤 Admin Users</h1></div>';
+ if(!L){box.innerHTML=head+'<div class="pn">Loading…</div>';call('admin_list').then(function(r){L=r||[];if(V==='admins')draw()},function(e){box.innerHTML=head+'<div class="pn">'+E(e.message)+'<br>Run admin_users.sql in Supabase first.</div>'});return}
+ box.innerHTML=head+'<button class="bt" data-ad="new" style="width:auto">＋ Add Admin</button>'+(L.length?L.map(function(a){return '<div class="pn" style="margin-top:10px"><b>'+E(a.name)+'</b> · '+E(a.username)+(a.active?'':' · ⛔ Disabled')+'<div class="sub">'+(MODS.filter(function(m){return a.perms[m[0]]}).map(function(m){return (a.perms[m[0]]==='e'?'✏️ ':'👁 ')+m[1]}).join(' · ')||'No access')+'</div><button class="bt o" data-ad="'+a.uid+'" style="width:auto">Edit access</button></div>'}).join(''):'<div class="pn" style="margin-top:10px">No other admin yet.</div>')}
+function close(){var o=document.getElementById('coM');if(o)o.remove()}
+function form(uid){close();var a=L.find(function(x){return x.uid===uid})||{name:'',username:'',perms:{},active:true},o=document.createElement('div');o.id='coM';
+ o.innerHTML='<div class="p"><h2>'+(uid?'Edit Admin':'Add Admin')+'</h2><label>Name<input name="n" value="'+E(a.name)+'"></label><label>Username<input name="u" autocapitalize="none" autocomplete="off" value="'+E(a.username)+'"'+(uid?' readonly':'')+'></label><label>'+(uid?'New password (empty = no change)':'Password (8 or more)')+'<input name="p" type="text" autocomplete="off"></label>'+
+ MODS.map(function(m){return '<label>'+m[1]+'<select name="m_'+m[0]+'">'+[['','❌ No access'],['v','👁 View only'],['e','✏️ View and edit']].map(function(x){return '<option value="'+x[0]+'"'+((a.perms[m[0]]||'')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'}).join('')+
+ '<label>Account<select name="a"><option value="1">✅ Active</option><option value=""'+(a.active?'':' selected')+'>⛔ Disabled</option></select></label><button class="bt" data-m="save">Save</button><button class="bt o" data-m="x">Cancel</button>'+(uid?'<button class="bt d" data-m="del">Delete</button>':'')+'</div>';
+ document.body.appendChild(o);
+ o.onclick=async function(ev){var m=ev.target.dataset.m;if(!m)return;if(m==='x')return close();var val=function(n){return o.querySelector('[name="'+n+'"]').value},b=ev.target;
+  if(m==='del'&&!confirm('Delete admin "'+a.name+'"?'))return;b.disabled=true;
+  try{if(m==='del')await call('admin_delete',{p_uid:uid});else{var p={};MODS.forEach(function(x){if(val('m_'+x[0]))p[x[0]]=val('m_'+x[0])});
+    await call('admin_save',{p_uid:uid||null,p_username:val('u'),p_password:val('p'),p_name:val('n'),p_perms:p,p_active:!!val('a')})}
+   close();L=null;toast('✅ Saved');if(V==='admins')draw()}catch(e){b.disabled=false;toast('⚠️ '+e.message)}}}
+window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-ad]');if(!t||!isMain())return;ev.stopPropagation();form(t.dataset.ad==='new'?null:t.dataset.ad)},true);
+var r0=render0;render0=function(){hide();
+ if(isSub()&&(V==='admins'||MODS.some(function(m){return m[2].indexOf(V)>-1&&!canV(m[0])})))V='dash';
+ if(isMain()&&V==='admins'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v===V)});draw();return}L=null;r0()};
+var n0=nav;nav=function(){n0();hide();var s=document.getElementById('nvs'),x=s.querySelector('[data-v="admins"]');
+ if(isMain()){if(!x)s.insertAdjacentHTML('beforeend','<div class="nv" data-v="admins"><span class="ni">👤</span><span class="nt">Admin Users</span></div>')}else if(x)x.remove();
+ var r=s.querySelector('[data-v="ratelist"]');if(r&&!canV('rate'))r.remove()};
+})();
+</script>
+<style>body.in:not(.emp) #nvs [data-v="admins"]{order:24}</style>
 <script id="v-qrlib">
 //---------------------------------------------------------------------
 //
