@@ -4215,7 +4215,7 @@ html[data-th=dark] #iaLogin{color:#7ee2a1;border-color:#7ee2a1}
 /* ===== RATE LIST (admin only) - saved in app_settings, key "ratelist" ===== */
 (function(){
 var COL=[['r1','1 Time','Lunch or Dinner'],['r2','2 Times','Lunch + Dinner'],['r3','3 Times','Breakfast + Lunch + Dinner']];
-var L=null,q='',area='',loading=false,line=Promise.resolve();
+var L=null,q='',area='',loading=false,edit=false,line=Promise.resolve();
 function E(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function box(){return document.querySelector('#mn')}
 async function read(){var r=await sb('/rest/v1/app_settings?key=eq.ratelist&select=data');if(!r||!r[0])throw new Error('Run ratelist.sql once in Supabase → SQL Editor');return r[0].data.list}
@@ -4226,12 +4226,12 @@ function change(fn){var p=line.then(async function(){var list=fn(await read());
 function shown(){var s=q.toLowerCase();return L.filter(function(x){return(!area||x.area===area)&&x.name.toLowerCase().indexOf(s)>-1})}
 function areas(){return Array.from(new Set(L.map(function(x){return x.area}).filter(Boolean))).sort()}
 function rows(){var S=shown();document.getElementById('rlN').textContent=S.length+' companies · '+S.filter(function(x){return x.r1!==''||x.r2!==''||x.r3!==''}).length+' with rate';
- document.getElementById('rlB').innerHTML=S.map(function(x,i){return '<tr data-id="'+E(x.id)+'"><td class="n">'+(i+1)+'</td><td class="c"><b>'+E(x.name)+'</b><small>'+E(x.area)+'</small></td>'+COL.map(function(c){return '<td data-l="'+c[1]+'"><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="'+E(c[1]+' rate, '+x.name)+'" data-f="'+c[0]+'" value="'+E(x[c[0]])+'" placeholder="—"></td>'}).join('')+'<td class="a"><button data-rl="edit">✏️ Edit</button></td></tr>'}).join('')||'<tr><td colspan="6">No company found.</td></tr>'}
+ document.getElementById('rlB').innerHTML=S.map(function(x,i){return '<tr data-id="'+E(x.id)+'"><td class="n">'+(i+1)+'</td><td class="c"><b>'+E(x.name)+'</b></td><td class="ar" data-l="Area">'+(edit?'<input class="wide" list="rlAL" data-f="area" aria-label="'+E('Area, '+x.name)+'" value="'+E(x.area)+'">':E(x.area||'—'))+'</td>'+COL.map(function(c){return '<td data-l="'+c[1]+'">'+(edit?'<input type="number" min="0" step="0.01" inputmode="decimal" aria-label="'+E(c[1]+' rate, '+x.name)+'" data-f="'+c[0]+'" value="'+E(x[c[0]])+'" placeholder="—">':'<span>'+E(x[c[0]]===''?'—':x[c[0]])+'</span>')+'</td>'}).join('')+(edit?'<td class="a"><button data-rl="edit">✏️ Name / Delete</button></td>':'')+'</tr>'}).join('')||'<tr><td colspan="7">No company found.</td></tr>'}
 function draw(){
  var head='<div class="sh"><button class="bk2" data-s="dash">←</button><h1>💰 Rate List</h1></div>';
  if(!L){box().innerHTML=head+'<div class="pn">Loading…</div>';if(loading)return;loading=true;
   read().then(function(l){L=l;loading=false;if(V==='ratelist')draw()},function(e){loading=false;if(V==='ratelist')box().innerHTML=head+'<div class="pn">Could not load: '+E(e.message)+'<br><button class="bt" data-rl="retry">Try again</button></div>'});return}
- box().innerHTML=head+'<div class="rlt"><input id="rlQ" placeholder="🔍 Search company…" value="'+E(q)+'"><select id="rlA"><option value="">All areas</option>'+areas().map(function(a){return '<option'+(a===area?' selected':'')+'>'+E(a)+'</option>'}).join('')+'</select><button class="bt" data-rl="add">＋ Add company</button><button class="bt o" data-rl="bulk">Set rate for all shown</button><button class="bt o" data-rl="imp">⬆ Import Excel</button><button class="bt o" data-rl="exp">⬇ Export Excel</button><button class="bt o" data-rl="print">🖨 Print / PDF</button></div><div class="sub" id="rlN"></div><div class="rlw"><table class="rl"><thead><tr><th>#</th><th>Company</th>'+COL.map(function(c){return '<th>'+c[1]+'<small>'+c[2]+' (AED)</small></th>'}).join('')+'<th></th></tr></thead><tbody id="rlB"></tbody></table></div>';rows()}
+ box().innerHTML=head+'<div class="rlt"><input id="rlQ" placeholder="🔍 Search company…" value="'+E(q)+'"><select id="rlA"><option value="">All areas</option>'+areas().map(function(a){return '<option'+(a===area?' selected':'')+'>'+E(a)+'</option>'}).join('')+'</select><button class="bt'+(edit?'':' o')+'" data-rl="mode">'+(edit?'✅ Done':'✏️ Edit')+'</button>'+(edit?'<button class="bt" data-rl="add">＋ Add company</button><button class="bt o" data-rl="bulk">Set rate for all shown</button>':'')+'<button class="bt o" data-rl="imp">⬆ Import Excel</button><button class="bt o" data-rl="exp">⬇ Export Excel</button><button class="bt o" data-rl="print">🖨 Print / PDF</button></div><div class="sub" id="rlN"></div><div class="rlw"><table class="rl"><thead><tr><th>#</th><th>Company</th><th>Area</th>'+COL.map(function(c){return '<th>'+c[1]+'<small>'+c[2]+' (AED)</small></th>'}).join('')+''+(edit?'<th></th>':'')+'</tr></thead><tbody id="rlB"></tbody></table></div><datalist id="rlAL">'+areas().map(function(a){return '<option value="'+E(a)+'">'}).join('')+'</datalist>';rows()}
 function close(){var o=document.getElementById('coM');if(o)o.remove()}
 function form(id,bulk){close();var x=L.find(function(r){return r.id===id})||{name:'',area:area,r1:'',r2:'',r3:''},n=bulk?shown().length:0,ids=bulk?shown().map(function(r){return r.id}):[];
  var o=document.createElement('div');o.id='coM';o.innerHTML='<div class="p"><h2>'+(bulk?'Set rate for '+n+' companies':id?'Edit company':'Add company')+'</h2>'+
@@ -4271,13 +4271,13 @@ async function imp(file){try{await lib();var wb=XLSX.read(await file.arrayBuffer
  await change(function(l){return merge(l,p.rows).list});toast('✅ Imported');if(V==='ratelist')draw()}catch(e){toast('⚠️ Import failed: '+e.message)}}
 function pick(){var i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.onchange=function(){if(i.files[0]&&isA())imp(i.files[0])};i.click()}
 document.addEventListener('change',async function(ev){var t=ev.target;if(t.id==='rlA'){area=t.value;rows();return}
- var tr=t.closest&&t.closest('.rl tr[data-id]');if(!tr||!isA())return;var id=tr.dataset.id,f=t.dataset.f,v=t.value===''?'':Number(t.value);
- try{await change(function(l){l.forEach(function(r){if(r.id===id)r[f]=v});return l});t.classList.add('ok');toast('✅ Rate saved')}catch(e){t.classList.remove('ok');toast('⚠️ Rate not saved: '+e.message)}});
+ var tr=t.closest&&t.closest('.rl tr[data-id]');if(!tr||!edit||!isA())return;var id=tr.dataset.id,f=t.dataset.f,v=f==='area'?t.value.trim():t.value===''?'':Number(t.value);
+ try{await change(function(l){l.forEach(function(r){if(r.id===id)r[f]=v});return l});t.classList.add('ok');toast('✅ Saved')}catch(e){t.classList.remove('ok');toast('⚠️ Not saved: '+e.message)}});
 document.addEventListener('input',function(ev){if(ev.target.id==='rlQ'){q=ev.target.value;rows()}});
 window.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-rl]');if(!t||!isA())return;ev.stopPropagation();var a=t.dataset.rl;
- if(a==='add')form();else if(a==='edit')form(t.closest('tr').dataset.id);else if(a==='bulk'){if(shown().length)form(null,true)}else if(a==='exp')exp();else if(a==='imp')pick();else if(a==='retry')draw();
+ if(a==='mode'){edit=!edit;draw()}else if(a==='add')form();else if(a==='edit')form(t.closest('tr').dataset.id);else if(a==='bulk'){if(shown().length)form(null,true)}else if(a==='exp')exp();else if(a==='imp')pick();else if(a==='retry')draw();
  else if(a==='print')qPrint('Rate List'+(area?' - '+area:''),'<table><tr><th>#</th><th>Company</th><th>Area</th>'+COL.map(function(c){return '<th>'+c[1]+' (AED)</th>'}).join('')+'</tr>'+shown().map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+E(x.name)+'</td><td>'+E(x.area)+'</td><td>'+E(x.r1)+'</td><td>'+E(x.r2)+'</td><td>'+E(x.r3)+'</td></tr>'}).join('')+'</table>')},true);
-var r0=render0;render0=function(){if(ROLE==='admin'&&V==='ratelist'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v===V)});draw();return}if(!isA()){L=null;q=area='';close()}r0()};
+var r0=render0;render0=function(){if(V!=='ratelist'||!isA())edit=false;if(ROLE==='admin'&&V==='ratelist'){document.querySelectorAll('.nv').forEach(function(n){n.classList.toggle('on',n.dataset.v===V)});draw();return}if(!isA()){L=null;q=area='';close()}r0()};
 var n0=nav;nav=function(){n0();var s=document.getElementById('nvs');if(ROLE==='admin'&&!s.querySelector('[data-v="ratelist"]'))s.insertAdjacentHTML('beforeend','<div class="nv" data-v="ratelist"><span class="ni">💰</span><span class="nt">Rate List</span></div>')};
 })();
 </script>
@@ -4287,9 +4287,9 @@ body.in:not(.emp) #nvs [data-v="ratelist"]{order:23}
 .rlw{overflow-x:auto;background:var(--card);border:1px solid var(--ln);border-radius:14px;margin-top:8px}
 .rl{width:100%;border-collapse:collapse}.rl th{background:#0b4d2c;color:#fff;text-align:left;padding:10px}.rl th small{display:block;font-weight:400;font-size:11px}
 .rl td{padding:7px 6px;border-bottom:1px solid var(--ln)}.rl .c small{display:block;color:var(--m)}
-.rl input{width:76px;padding:8px;border-radius:8px;border:1px solid var(--ln);background:transparent;color:inherit;font:inherit}.rl input.ok{border-color:#15803d;border-width:2px}
+.rl input{width:76px;padding:8px;border-radius:8px;border:1px solid var(--ln);background:transparent;color:inherit;font:inherit}.rl input.wide{width:130px}.rl input.ok{border-color:#15803d;border-width:2px}
 .rl button{border:1px solid var(--ln);background:transparent;color:inherit;border-radius:8px;padding:7px 10px;cursor:pointer;white-space:nowrap}
-@media(max-width:700px){.rl thead,.rl .n{display:none}.rl tr{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:2px solid var(--ln)}.rl td{border:0}.rl .c,.rl .a,.rl td[colspan]{grid-column:1/-1}.rl td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--m)}.rl input{width:100%;box-sizing:border-box}}
+@media(max-width:700px){.rl thead,.rl .n{display:none}.rl tr{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:2px solid var(--ln)}.rl td{border:0}.rl .c,.rl .ar,.rl .a,.rl td[colspan]{grid-column:1/-1}.rl td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--m)}.rl input{width:100%;box-sizing:border-box}}
 </style>
 <script id="v-qrlib">
 //---------------------------------------------------------------------
